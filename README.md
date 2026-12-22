@@ -213,3 +213,14 @@ These are **approved specifications, not claims of implemented functionality**.
 - Segment selection, atrial/QRS markers, morphology class changes and synchronization edits must persist with the selected study and analysis version.
 - Display uncertainty or “not assessable” when P activity, QRS morphology or lead timing cannot be determined reliably.
 - Proposed implementation order: verified green Codemagic build; photographic/PDF geometry and calibration; signal extraction with editable paths; on-device study persistence; interval and event tracking; then diagnostic rules with independent veterinary validation.
+
+## TestFlight deployment (configured in codemagic.yaml)
+- The existing `ios-simulator` CI workflow remains available.
+- The new `ios-testflight` workflow uses the user's existing Codemagic App Store Connect integration **Codemagic AJC Player** and explicit Bundle ID `com.airsoto.VetECGAnalyzer`.
+- XcodeGen creates the project, `agvtool` assigns the Codemagic build number, Codemagic applies an **App Store** provisioning profile and Apple Distribution certificate, produces a signed IPA and uploads it to App Store Connect.
+- No private keys, provisioning profiles, or passwords are committed.
+- In Codemagic → Code signing identities, confirm an existing Apple Distribution certificate with private key and an App Store provisioning profile matching `com.airsoto.VetECGAnalyzer`. If missing, fetch or create the profile for this App ID; avoid generating another distribution certificate when the account already has three.
+- Choose `ios-testflight` on branch `main`, then manually click **Start new build**. Creating YAML does not start a build.
+- The upload is configured **not** to automatically submit for external TestFlight beta review or public App Store review; configure internal testers in App Store Connect after Apple has processed the upload.
+- Before a distributable release, supply the final production 1024×1024 App Store icon and verify store metadata, camera permissions, privacy declarations and actual clinical capabilities.
+- A green simulator workflow does not validate real-device camera behavior, code signing, or clinical signal analysis.
