@@ -26,6 +26,7 @@ targets:
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Selecciona fotografías de ECG para analizarlas.
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
   VetECGAnalyzerTests:
     type: bundle.unit-test
