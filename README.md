@@ -34,3 +34,25 @@ El nivel horizontal ayuda al fotografiar papel situado sobre una mesa horizontal
 
 ## Privacidad
 Procesamiento local por defecto. No subir imágenes identificativas de pacientes al repositorio público.
+
+
+## Decisions 25–32 — capture, longitudinal review, scientific export (approved)
+These are **approved specifications, not claims of implemented functionality**.
+
+25. Guided camera may automatically capture after the iPhone is level and the image is in focus; auto-capture must be independently switchable off. Level alone does not ensure optical perpendicularity to tilted paper.
+26. Detect low sharpness / blur before ECG analysis and recommend retaking an inadequate photo; retain manual override.
+27. Detect paper grid calibration automatically **and** support manual 5 mm horizontal / vertical calibration; display both estimates and discrepancies. Do not silently overwrite manual calibration.
+28. Compare current and earlier ECG recordings of the same patient, including aligned overlay of traces with explicit sampling speed, gain and lead normalization.
+29. Support long recordings with horizontal navigation and user-defined analysis segments; process image tiles/segments to limit memory.
+30. Show candidate abnormalities on the trace using colored labels and in a synchronized finding list; colors are informational and findings remain editable.
+31. Export CSV and JSON with trace samples, lead, time, voltage, quality indicators, calibration parameters and annotation provenance. WFDB import/export is a later-stage objective; check interoperability and compliance.
+32. Provide an offline library of dog and cat example ECGs with appropriate rights, verified labels and clear separation from real patient studies.
+
+## Clinical and engineering constraints
+- Treat rhythm interpretation as **suggestions** until validated against clinician-annotated veterinary ECGs; show signal-quality warnings and uncertain segments.
+- Preserve original images and immutable raw traces; maintain a separate edit history (including undo/redo).
+- Store patient studies locally by default. Display name or identifier optional, date and tags, with multiple images/leads per study.
+- English is the initial UI language. A small EN/ES selector stores the choice persistently on device.
+- Preview release should prioritize accurate image geometry, perspective correction, trace color sampling, editable calibration and quality feedback before advanced rhythm recognition.
+- Current SwiftUI extractor is experimental and does **not** implement decisions 25–32 yet.
+
