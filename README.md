@@ -95,3 +95,23 @@ These are **approved specifications, not claims of implemented functionality**.
 - The interface should include explicit "unable to assess" rather than fabricated values when a region is illegible.
 - All localization remains default English with persistent manual EN/ES choice.
 - Work on calibration, perspective correction and extraction reliability before enabling diagnostic interpretations in TestFlight.
+
+## Decisions 49–56 — trace quality, measurements and clinical review (approved)
+
+**Approved requirements; these additions are NOT implemented or clinically validated in the current iOS prototype.**
+
+49. Automatically identify suspected motion, muscle, baseline, electrode and digitization artifacts; show candidate regions and allow manual review/exclusion, **always retaining immutable original photograph and signal**. Excluded spans stay visible and remain documented.
+50. Allow analysis of usable segments even when image/signal quality is insufficient elsewhere; disable only unreliable measurements and report specific reasons. Do not silently substitute guessed values.
+51. Include manual precise measurement tools with zoom/magnifier, adjustable fiducials/cursors and fine-step controls for time and voltage and PR, P, QRS, QT, ST and individual wave amplitudes. Keep coordinates anchored to original image and calibration.
+52. Compare automatic versus manual measurements per interval/beat, show differences in native units and optionally percentage, allow reviewer to confirm final value and preserve append-only edit/review history with timestamps, provenance and algorithm version.
+53. Measure positive and negative P/QRS/T amplitudes lead by lead, including Q, R and S extrema and signed/algebraic QRS net deflection for frontal-axis calculation. Preserve each lead's calibration and never infer reliable axis from insufficient or inconsistently identified leads.
+54. Flag possible electrode reversal, mislabelled lead or derivation mismatch using internal lead-coherence checks (e.g. Einthoven where simultaneously recorded); enable reviewer to relabel without altering or overwriting the original pixels. Report that electrode reversal detection is suggestive, not definitive.
+55. Offer configurable filters (baseline wander, high-frequency noise and mains interference as appropriate), with visual raw/filtered comparison, recorded filter settings and explicit warnings that excessive filtering may alter morphology, ST segment, amplitudes and durations; clinical measurements prefer unfiltered or validated processing paths.
+56. Require review of measurements, doubtful segments and findings before a clinical report is finalized; permit optional clinician name/identifier and signature. Clearly identify draft/unreviewed vs clinician-reviewed reports. Maintain local provenance and a history of corrections.
+
+### Engineering requirements from decisions 49–56
+- Model raw images and original extracted traces as immutable; version processed signals, calibrations, edits and derived measurements separately.
+- Associate every measurement with lead, source fiducials, valid/invalid status, confidence/quality reason and user confirmation.
+- Do not use manual confirmation as a proxy for diagnostic accuracy; rule-based rhythm suggestions require independent validation with annotated canine and feline ECGs.
+- Include automated tests for calibration, trace masking, quality gating, artifact exclusion, edit history and lead reassignment when these features are developed.
+- Preserve English as initial locale and persistent EN/ES selector. QT only, without automatic QTc in the initial release.
