@@ -75,3 +75,23 @@ These are **approved specifications, not claims of implemented functionality**.
 - Multiple beats can belong to one morphology group; group assignment is editable and should not be equated automatically with diagnosis.
 - Store student/example data separately from confidential patient data, all on-device by default.
 - All current rhythm detection is a **prototype**. Do not label rhythm classes as clinical conclusions without veterinary annotated validation datasets and performance metrics.
+
+## Decisions 41–48 — detailed rhythm reasoning (approved)
+**Approved specification, not implemented or clinically validated.**
+
+41. Detect and classify P waves for individual beats (presence, duration, amplitude, polarity, morphology), establish P–QRS relationships, and search for non-conducted P waves. Label doubtful P waves and allow manually adding/moving/removing fiducial markers.
+42. Provide an interactive P–QRS event timeline, identifying atrial events and ventricular events separately; analyze possible AV conduction disturbances with qualified findings, including candidate AV block patterns.
+43. Identify ventricular premature beats and report count, burden, coupling intervals, compensatory pause where assessable, morphology groups, bigeminy, trigeminy, couplets and runs. Do not equate any wide QRS automatically with ventricular origin; allow supraventricular aberrancy and artifact uncertainty.
+44. Measure P and QRS widths by available lead and display the global summary as well as which lead(s) contributed; do not aggregate non-synchronized recordings as if simultaneous.
+45. For suspected atrial fibrillation show supporting criteria (RR irregularity, lack of consistently identifiable organized P activity, alternative rhythms and quality limits); permit the clinician to confirm, reject or mark uncertain.
+46. Detect QRS-voltage abnormalities with configurable canine/feline reference criteria and lead-specific amplitudes; suppress or flag interpretations when calibration, baseline or electrode lead identification is unreliable.
+47. Allow time-anchored annotations, categories/tags and free-text clinical notes, including selected notes in the structured report; retain changes and provenance.
+48. Output a structured editable interpretation listing rhythm, heart rate, available electrical axis, measurements, abnormal findings and quality/uncertainty statements. Distinguish machine-generated suggestions from clinician-confirmed observations and include the reviewed image/tracing.
+
+## Technical safeguards for 41–48
+- P–QRS timeline must account for P waves buried in T or QRS and for uncertain atrial activation; possible AV block is not assumed solely from pauses.
+- Ventricular ectopy algorithms must distinguish detection of premature complexes from origin classification, track sensitivity/precision against veterinary expert labels and avoid overclaiming.
+- Measurements and their source leads must retain pixel-level provenance, confidence, the calibration version and whether fiducials were automatic or corrected by the reviewer.
+- The interface should include explicit "unable to assess" rather than fabricated values when a region is illegible.
+- All localization remains default English with persistent manual EN/ES choice.
+- Work on calibration, perspective correction and extraction reliability before enabling diagnostic interpretations in TestFlight.
