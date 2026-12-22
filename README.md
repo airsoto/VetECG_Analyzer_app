@@ -115,3 +115,24 @@ These are **approved specifications, not claims of implemented functionality**.
 - Do not use manual confirmation as a proxy for diagnostic accuracy; rule-based rhythm suggestions require independent validation with annotated canine and feline ECGs.
 - Include automated tests for calibration, trace masking, quality gating, artifact exclusion, edit history and lead reassignment when these features are developed.
 - Preserve English as initial locale and persistent EN/ES selector. QT only, without automatic QTc in the initial release.
+
+## Decisions 57–64 — image review, protection, study history and validation (approved)
+**Requirements accepted; implementation/clinical validation pending.**
+
+57. Offer crop, rotation, four-corner perspective correction and before/after comparison. Always retain original image, transformation parameters and corrected derivative.
+58. Present independent automatic vs manual calibration estimates (horizontal and vertical), percentage discrepancies and a request to review inconsistent values; clinician chooses the calibration used. Preserve both estimates and choice in provenance.
+59. Maintain complete version history of each ECG analysis (annotations, parameters, findings and clinician edits) with ability to restore earlier versions without deleting originals or audit history.
+60. Optional Face ID / device passcode gate for opening patient studies, protected local storage and controlled share/export actions. Use iOS LocalAuthentication, Data Protection and appropriately scoped Files export; do not put credentials in the repository.
+61. **Only manual export of each individual study as a backup**, as explicitly selected. Do not silently add bulk backup or iCloud sync. Provide clear reminder that app deletion/device loss could destroy unexported local studies.
+62. PDF reports include original image, calibrated/digitized ECG, annotations, measured values, chosen calibration, trace quality and editable interpretation; explicitly distinguish unreviewed from clinician-confirmed observations.
+63. Organize ECG examinations by patient record with all linked studies, dates, species, breed, age, weight and optional name/ID, without presuming an automatic longitudinal graph.
+64. Add a dedicated validation mode for annotated genuine veterinary ECGs: compare automatic/manual reference measurements; compute absolute/relative errors, detection sensitivity and positive predictive value (precision), and export anonymized validation results. Define event matching tolerance, denominators, and train/test isolation. Never conflate validation datasets with clinical patient charts.
+
+### Engineering sequencing and requirements (57–64)
+- First obtain successful Codemagic iOS build; current project is a prototype and build success is not confirmed here.
+- Then implement image normalization and geometric transformations with reversible provenance, digital paper grid calibration with 5 mm X/Y independent cursors, and trace overlay.
+- Build local Patient → Study → Image/Lead → Analysis Version model; append-only revisions and atomic save/restore.
+- Prototype Face ID optional guard with fallback to device passcode and verify supported device behavior.
+- Add single-study export with optional anonymization and explicit data sharing confirmation.
+- Implement measurement-validation harness with synthetic test traces followed by expert-annotated canine/feline ECG, ensuring no claim of clinical validation until measured.
+- Respect all earlier requirements (1–56), English default with stored EN/ES preference, and QT-only (no automatic QTc in initial release).
