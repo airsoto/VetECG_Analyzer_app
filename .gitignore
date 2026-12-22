@@ -1,0 +1,11 @@
+# Xcode / XcodeGen
+*.xcuserstate
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+*.dSYM
+.DS_Store
+.swiftpm/
+# XcodeGen generates the project from project.yml
+VetECGAnalyzer.xcodeproj/
