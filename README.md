@@ -136,3 +136,22 @@ These are **approved specifications, not claims of implemented functionality**.
 - Add single-study export with optional anonymization and explicit data sharing confirmation.
 - Implement measurement-validation harness with synthetic test traces followed by expert-annotated canine/feline ECG, ensuring no claim of clinical validation until measured.
 - Respect all earlier requirements (1–56), English default with stored EN/ES preference, and QT-only (no automatic QTc in initial release).
+
+## Decisions 65–72 — complex imports and workspaces (approved)
+**Approved requirements; not yet implemented or clinically validated.**
+
+65. Import multipage ECG PDFs using PDFKit, with per-page thumbnail/navigation, crop/region selection and lead assignment. Render pages at sufficient resolution for trace extraction, retaining original PDF and page/region provenance. Handle password-protected or corrupted documents with explicit errors; do not assume embedded PDF text is the ECG signal.
+66. Multiple strips of the same lead may be analyzed individually or combined **only with demonstrated temporal continuity** (known acquisition time, sequence and overlap). Never fabricate missing time or claim continuous RR series from unrelated strips.
+67. Identify I, II, III, aVR, aVL and aVF regions automatically when possible, and allow complete manual reassignment; show each lead in a separate panel and maintain source-image coordinates. Do not assume printed row/column order or simultaneity.
+68. When legible, use OCR of printed paper speed and gain labels to *suggest* acquisition settings (25/50 mm/s, 5/10/20 mm/mV). Preserve confidence and let user review; **do not silently treat OCR as reliable or replace physical 5 mm calibration**.
+69. Select representative beats automatically or manually and create editable templates per morphology class; normalize alignment and signal units before averaging or comparison, preserving individual beats.
+70. Provide a measurement-only workflow without automatic diagnostic conclusions, a guided manual measurement workflow, and a complete rhythm-interpretation workflow; clearly separate confirmed measurements from unvalidated suggested diagnoses.
+71. Detect and mask handwritten annotations/text/artifacts where feasible and permit user-drawn exclusion regions, retaining unmodified original image and reversible masks. Warn if masks overlap potentially real waveform.
+72. Allow full-screen ECG viewing and editing in portrait and landscape, adapted touch controls, magnification and panning, without distorting paper calibration or losing annotation coordinates.
+
+### Constraints and implementation order
+- Keep previous decisions 1–64 binding; default UI language English with persistent EN/ES choice and no automatic QTc in the initial release.
+- Build/import pipeline: image/PDF → original immutable source → page/region geometry → calibration → signal reconstruction → manual confirmation → measurements/optional interpretation.
+- For six-lead axis calculations or simultaneous comparisons, synchronize only if capture configuration or timing can be demonstrated.
+- OCR must display detected values and confidence for manual verification, not silently override calibrated settings.
+- Next implementation milestone: validate a green Codemagic iOS build, then create PDFKit importer, magnifier-based 5 mm X/Y calibration, cropping/perspective adjustment and image-vs-extracted-trace overlay. Clinical analysis remains experimental.
