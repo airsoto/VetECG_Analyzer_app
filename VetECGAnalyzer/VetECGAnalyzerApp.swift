@@ -85,6 +85,9 @@ final class LevelMonitor: ObservableObject {
 }
 
 final class CameraController: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
+    private func tr(_ key: String) -> String {
+        AppLanguage.text(key, UserDefaults.standard.string(forKey: "preferredLanguage") ?? "en")
+    }
     let session = AVCaptureSession()
     private let output = AVCapturePhotoOutput()
     @Published var capturedImage: UIImage?
