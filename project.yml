@@ -1,0 +1,37 @@
+name: VetECGAnalyzer
+options:
+  bundleIdPrefix: com.airsoto
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  VetECGAnalyzer:
+    type: application
+    platform: iOS
+    sources:
+      - path: VetECGAnalyzer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.airsoto.VetECGAnalyzer
+        INFOPLIST_KEY_CFBundleDisplayName: VetECG Analyzer
+        INFOPLIST_KEY_NSCameraUsageDescription: La cámara se utiliza para fotografiar ECG veterinarios.
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Selecciona fotografías de ECG para analizarlas.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        SWIFT_EMIT_LOC_STRINGS: YES
+        CODE_SIGN_STYLE: Automatic
+  VetECGAnalyzerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: VetECGAnalyzerTests
+    dependencies:
+      - target: VetECGAnalyzer
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.airsoto.VetECGAnalyzerTests
