@@ -12,7 +12,7 @@ enum AppLanguage {
         guard language == "es" else { return english }
         return translations[english] ?? english
     }
-    private static let translations: [String: String] = {
+    private static let translations: [String: String] = [
     "Place the ECG on a horizontal surface": "Sitúa el ECG sobre una superficie horizontal",
     "Level": "Nivelado",
     "Adjust tilt": "Ajusta la inclinación",
@@ -53,7 +53,7 @@ enum AppLanguage {
     "Approximate HR: %.0f bpm": "FC aproximada: %.0f lpm",
     "5 mm horizontal": "5 mm horizontales",
     "5 mm vertical": "5 mm verticales"
-}
+]
 }
 
 @main
