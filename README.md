@@ -155,3 +155,24 @@ These are **approved specifications, not claims of implemented functionality**.
 - For six-lead axis calculations or simultaneous comparisons, synchronize only if capture configuration or timing can be demonstrated.
 - OCR must display detected values and confidence for manual verification, not silently override calibrated settings.
 - Next implementation milestone: validate a green Codemagic iOS build, then create PDFKit importer, magnifier-based 5 mm X/Y calibration, cropping/perspective adjustment and image-vs-extracted-trace overlay. Clinical analysis remains experimental.
+
+## Decisions 73–80 — resolution, waveform morphology, RR, provenance (approved)
+
+**These are approved product requirements, not implemented or clinically validated features.**
+
+73. For low-resolution source images, display a resolution/precision warning and **allow the user to continue**. Retain the warning in the analysis record. Do not silently improve or invent missing waveform details; existing individual-measurement reliability rules (decision 50) still apply.
+74. Permit zoomed/multiple photos of different regions of the same ECG and associate them to **one study**. Record source region and image; never claim overlapping images form a temporally continuous recording without proof.
+75. Recognize positive, negative and biphasic/complex T-wave morphologies where measurable, with manual cursors for onset, peak(s) and end; mark uncertain boundaries.
+76. Identify complex QRS morphologies with multiple R/R′ and S/S′ deflections, allow editing of each point, and preserve special morphology descriptors. Do not overinterpret morphology as arrhythmia origin.
+77. Analyze ventricular regularity using RR interval series, descriptive statistics and a histogram; selecting unusual RR intervals highlights the corresponding beats in the ECG. Preserve exclusions and provenance.
+78. Provide a **global quality indicator** for an ECG (not an automatically presented regional quality map). Keep per-measurement validity gating already defined in decision 50.
+79. Allow the clinician to manually adjust an isoelectric baseline **per lead**, storing reference and revisions; do not assume one shared baseline for all leads.
+80. Store the analyzer/algorithm version for each result and allow reanalysis with a newer version **without overwriting previous analyses**, preserving all revisions and source images.
+
+### Implementation safeguards for decisions 73–80
+- Baseline editing, complex QRS/T annotations and manual measurement changes must use image-anchored coordinates, calibrated units and undo/redo history.
+- If the user proceeds despite low resolution, show which values remain unassessable rather than manufacturing precision.
+- Multiple regions/photographs from one study should retain source linkage even if spatial stitching is not possible.
+- Histograms and RR metrics must distinguish all intervals vs selected valid intervals; do not display NN-based HRV measures if event classification is uncertain.
+- Maintain decisions 1–72, including English default with stored EN/ES choice, QT without automatic QTc in the initial version, export of studies one by one, and review before finalized reporting.
+- Focus the next development cycle on a verified Codemagic iOS build followed by image geometry, magnifier calibration, reliable trace extraction, interactive annotations and study persistence.
