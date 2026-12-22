@@ -23,3 +23,49 @@ workflows:
           xcodebuild -project VetECGAnalyzer.xcodeproj -scheme VetECGAnalyzer -configuration Debug -destination "platform=iOS Simulator,id=$SIM_ID" CODE_SIGNING_ALLOWED=NO test
     artifacts:
       - build/Build/Products/Debug-iphonesimulator/*.app
+
+  ios-testflight:
+    name: VetECG Analyzer — TestFlight IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic AJC Player
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.airsoto.VetECGAnalyzer
+      vars:
+        XCODE_PROJECT: VetECGAnalyzer.xcodeproj
+        XCODE_SCHEME: VetECGAnalyzer
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Generate project
+        script: |
+          xcodegen generate
+      - name: Set build number
+        script: |
+          agvtool new-version -all "$CM_BUILD_NUMBER"
+      - name: Apply Apple Distribution provisioning profiles
+        script: |
+          xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+      - name: Confirm IPA generated
+        script: |
+          test -n "$(find "$CM_BUILD_DIR/build/ios/ipa" -name '*.ipa' -print -quit)"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Upload to App Store Connect/TestFlight; do NOT auto-submit
+        # for external beta review or public App Store review.
+        submit_to_testflight: false
+        submit_to_app_store: false
