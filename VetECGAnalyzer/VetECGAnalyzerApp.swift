@@ -5,6 +5,51 @@ import CoreMotion
 import AVFoundation
 import UIKit
 
+
+/// Language preference is stored on the device and defaults to English.
+enum AppLanguage {
+    static func text(_ english: String, _ language: String) -> String {
+        guard language == "es" else { return english }
+        return translations[english] ?? english
+    }
+    private static let translations: [String: String] = {
+    "Place the ECG on a horizontal surface": tr("Place the ECG on a horizontal surface"),
+    "Level": tr("Level"),
+    "Adjust tilt": tr("Adjust tilt"),
+    "Level unavailable": tr("Level unavailable"),
+    "Take ECG photo": tr("Take ECG photo"),
+    "Camera": tr("Camera"),
+    "OK": tr("OK"),
+    "Import ECG": tr("Import ECG"),
+    "Guided camera": tr("Guided camera"),
+    "Photos": tr("Photos"),
+    "Choose from Files": tr("Choose from Files"),
+    "The level helps with paper on a horizontal surface; perspective correction is still needed.": tr("The level helps with paper on a horizontal surface; perspective correction is still needed."),
+    "Image and trace color": tr("Image and trace color"),
+    "Tap the ECG trace to select its color.": tr("Tap the ECG trace to select its color."),
+    "Selected color": tr("Selected color"),
+    "Tolerance": tr("Tolerance"),
+    "Experimental calibration": tr("Experimental calibration"),
+    "Lead": tr("Lead"),
+    "Speed": tr("Speed"),
+    "Gain": tr("Gain"),
+    "Pending: magnifier with two cursors and perspective correction.": tr("Pending: magnifier with two cursors and perspective correction."),
+    "Digitize": tr("Digitize"),
+    "Processing…": tr("Processing…"),
+    "Extract signal (experimental)": tr("Extract signal (experimental)"),
+    "Share JSON": tr("Share JSON"),
+    "Digitized ECG": tr("Digitized ECG"),
+    "These estimates are NOT validated clinical measurements.": tr("These estimates are NOT validated clinical measurements."),
+    "Select an ECG to begin.": tr("Select an ECG to begin."),
+    "Processing image…": tr("Processing image…"),
+    "No continuous trace found. Try another color or tolerance.": tr("No continuous trace found. Try another color or tolerance."),
+    "Extraction complete; review the results.": tr("Extraction complete; review the results."),
+    "Camera permission denied.": tr("Camera permission denied."),
+    "Enable camera access in Settings.": tr("Enable camera access in Settings."),
+    "Unable to start camera.": tr("Unable to start camera.")
+}
+}
+
 @main
 struct VetECGAnalyzerApp: App {
     var body: some Scene {
@@ -46,10 +91,10 @@ final class CameraController: NSObject, ObservableObject, AVCapturePhotoCaptureD
             AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
                 DispatchQueue.main.async {
                     if allowed { self?.startSession() }
-                    else { self?.errorMessage = "Permiso de cámara denegado." }
+                    else { self?.errorMessage = tr("Camera permission denied.") }
                 }
             }
-        default: errorMessage = "Activa el permiso de cámara en Ajustes."
+        default: errorMessage = tr("Enable camera access in Settings.")
         }
     }
 
@@ -61,7 +106,7 @@ final class CameraController: NSObject, ObservableObject, AVCapturePhotoCaptureD
         guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input), session.canAddOutput(output) else {
-            errorMessage = "No se puede iniciar la cámara."
+            errorMessage = tr("Unable to start camera.")
             return
         }
         session.beginConfiguration()
@@ -104,6 +149,8 @@ final class PreviewView: UIView {
 }
 
 struct GuidedCameraView: View {
+    @AppStorage("preferredLanguage") private var preferredLanguage = "en"
+    private func tr(_ key: String) -> String { AppLanguage.text(key, preferredLanguage) }
     @Environment(\.dismiss) private var dismiss
     @StateObject private var camera = CameraController()
     @StateObject private var level = LevelMonitor()
@@ -113,7 +160,7 @@ struct GuidedCameraView: View {
             Color.black.ignoresSafeArea()
             CameraPreview(session: camera.session).ignoresSafeArea()
             VStack {
-                Text("Sitúa el ECG sobre una superficie horizontal")
+                Text(tr("Place the ECG on a horizontal surface"))
                     .font(.subheadline).padding(10)
                     .background(.black.opacity(0.7), in: Capsule())
                 Spacer()
@@ -125,13 +172,13 @@ struct GuidedCameraView: View {
                         .offset(x: CGFloat(min(28, level.tiltDegrees * 3)), y: 0)
                     Text(String(format: "%.1f°", level.tiltDegrees)).offset(y: 62)
                 }.frame(height: 130)
-                Text(level.supported ? (level.tiltDegrees < 2 ? "Nivelado" : "Ajusta la inclinación") : "Nivel no disponible")
+                Text(level.supported ? (level.tiltDegrees < 2 ? tr("Level") : tr("Adjust tilt")) : tr("Level unavailable"))
                     .padding(8)
                 Button(action: camera.capture) {
                     Circle().fill(.white).frame(width: 72, height: 72)
                         .overlay(Circle().stroke(.black, lineWidth: 3).padding(5))
                 }
-                .accessibilityLabel("Fotografiar ECG")
+                .accessibilityLabel(tr("Take ECG photo"))
                 .padding(.bottom, 30)
             }
             .foregroundStyle(.white)
@@ -141,16 +188,18 @@ struct GuidedCameraView: View {
         .onChange(of: camera.capturedImage) { _, image in
             if let image { onImage(image); dismiss() }
         }
-        .alert("Cámara", isPresented: Binding(
+        .alert(tr("Camera"), isPresented: Binding(
             get: { camera.errorMessage != nil },
             set: { if !$0 { camera.errorMessage = nil } }
         )) {
-            Button("Aceptar", role: .cancel) {}
+            Button(tr("OK"), role: .cancel) {}
         } message: { Text(camera.errorMessage ?? "") }
     }
 }
 
 struct ContentView: View {
+    @AppStorage("preferredLanguage") private var preferredLanguage = "en"
+    private func tr(_ key: String) -> String { AppLanguage.text(key, preferredLanguage) }
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showingCamera = false
     @State private var showingFiles = false
@@ -160,30 +209,30 @@ struct ContentView: View {
     @State private var calibration = ECGCalibration()
     @State private var lead = ECGLead.II
     @State private var trace: ECGTrace?
-    @State private var status = "Selecciona un ECG para comenzar."
+    @State private var status = "Select an ECG to begin."
     @State private var working = false
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Importar ECG") {
+                Section(tr("Import ECG")) {
                     HStack {
                         Button {
                             showingCamera = true
-                        } label: { Label("Cámara guiada", systemImage: "camera.viewfinder") }
+                        } label: { Label(tr("Guided camera"), systemImage: "camera.viewfinder") }
                         Spacer()
                         PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                            Label("Fotos", systemImage: "photo")
+                            Label(tr("Photos"), systemImage: "photo")
                         }
                     }
                     Button { showingFiles = true } label: {
-                        Label("Elegir desde Archivos", systemImage: "folder")
+                        Label(tr("Choose from Files"), systemImage: "folder")
                     }
-                    Text("La cámara incluye nivel para ECG sobre superficie horizontal. La inclinación no sustituye la corrección de perspectiva.")
+                    Text(tr("The level helps with paper on a horizontal surface; perspective correction is still needed."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if let image {
-                    Section("Imagen y selección de color") {
+                    Section(tr("Image and trace color")) {
                         GeometryReader { geo in
                             Image(uiImage: image)
                                 .resizable().scaledToFit()
@@ -194,61 +243,73 @@ struct ContentView: View {
                                 }
                         }
                         .frame(height: 230)
-                        Text("Toca sobre la línea del ECG para seleccionar su color.")
+                        Text(tr("Tap the ECG trace to select its color."))
                             .font(.caption)
                         HStack {
-                            Text("Color elegido")
+                            Text(tr("Selected color"))
                             Circle().fill(Color(red: Double(selectedColor.0)/255, green: Double(selectedColor.1)/255, blue: Double(selectedColor.2)/255)).frame(width: 24, height: 24)
                         }
                         HStack {
-                            Text("Tolerancia")
+                            Text(tr("Tolerance"))
                             Slider(value: $tolerance, in: 5...120)
                             Text("\(Int(tolerance))").monospacedDigit()
                         }
                     }
-                    Section("Calibración experimental") {
-                        Picker("Derivación", selection: $lead) {
+                    Section(tr("Experimental calibration")) {
+                        Picker(tr("Lead"), selection: $lead) {
                             ForEach(ECGLead.allCases) { Text($0.rawValue).tag($0) }
                         }
-                        Picker("Velocidad", selection: $calibration.speedMmPerSecond) {
+                        Picker(tr("Speed"), selection: $calibration.speedMmPerSecond) {
                             Text("25 mm/s").tag(25.0)
                             Text("50 mm/s").tag(50.0)
                         }
-                        Picker("Sensibilidad", selection: $calibration.mmPerMillivolt) {
+                        Picker(tr("Gain"), selection: $calibration.mmPerMillivolt) {
                             Text("5 mm/mV").tag(5.0)
                             Text("10 mm/mV").tag(10.0)
                             Text("20 mm/mV").tag(20.0)
                         }
                         VStack(alignment: .leading) {
-                            Text("5 mm horizontales: \(Int(calibration.horizontalPixelsPer5mm)) píxeles")
+                            Text("\(tr("5 mm horizontal")): \(Int(calibration.horizontalPixelsPer5mm)) \(tr("pixels"))")
                             Slider(value: $calibration.horizontalPixelsPer5mm, in: 20...400, step: 1)
-                            Text("5 mm verticales: \(Int(calibration.verticalPixelsPer5mm)) píxeles")
+                            Text("\(tr("5 mm vertical")): \(Int(calibration.verticalPixelsPer5mm)) \(tr("pixels"))")
                             Slider(value: $calibration.verticalPixelsPer5mm, in: 20...400, step: 1)
                         }
-                        Text("Pendiente: lupa con dos cursores y corrección de perspectiva.")
+                        Text(tr("Pending: magnifier with two cursors and perspective correction."))
                             .font(.caption).foregroundStyle(.orange)
                     }
-                    Section("Digitalizar") {
-                        Button(working ? "Procesando…" : "Extraer señal (experimental)") {
+                    Section(tr("Digitize")) {
+                        Button(working ? tr("Processing…") : tr("Extract signal (experimental)")) {
                             process(image)
                         }.disabled(working)
-                        Text(status).font(.caption)
+                        Text(tr(status)).font(.caption)
                         if let trace {
-                            Text("Muestras válidas: \(trace.samples.count)")
-                            Text("Picos candidatos: \(trace.summary.detectedPeaks)")
+                            Text("\(tr("Valid samples")): \(trace.samples.count)")
+                            Text("\(tr("Candidate peaks")): \(trace.summary.detectedPeaks)")
                             if let hr = trace.summary.meanHeartRateBPM {
-                                Text(String(format: "FC aproximada: %.0f lpm", hr))
+                                Text(String(format: tr("Approximate HR: %.0f bpm"), hr))
                             }
-                            ShareLink(item: exportJSON(trace), preview: SharePreview("ECG digitalizado")) {
-                                Label("Compartir JSON", systemImage: "square.and.arrow.up")
+                            ShareLink(item: exportJSON(trace), preview: SharePreview(tr("Digitized ECG"))) {
+                                Label(tr("Share JSON"), systemImage: "square.and.arrow.up")
                             }
-                            Text("Estas estimaciones NO son medidas clínicas validadas.")
+                            Text(tr("These estimates are NOT validated clinical measurements."))
                                 .foregroundStyle(.orange).font(.caption)
                         }
                     }
                 }
             }
             .navigationTitle("VetECG Analyzer")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("English") { preferredLanguage = "en" }
+                        Button("Español") { preferredLanguage = "es" }
+                    } label: {
+                        Text(preferredLanguage == "es" ? "ES" : "EN")
+                            .font(.caption.weight(.bold))
+                    }
+                    .accessibilityLabel("Language / Idioma")
+                }
+            }
             .sheet(isPresented: $showingCamera) {
                 GuidedCameraView { newImage in image = newImage; trace = nil }
             }
@@ -281,7 +342,7 @@ struct ContentView: View {
 
     private func process(_ image: UIImage) {
         working = true
-        status = "Procesando imagen…"
+        status = "Processing image…"
         let color = selectedColor
         let config = calibration
         let tol = tolerance
@@ -290,7 +351,7 @@ struct ContentView: View {
             let result = ECGTraceExtractor.extract(image: image, rgb: color, tolerance: tol, calibration: config, lead: chosenLead)
             await MainActor.run {
                 self.trace = result
-                self.status = result == nil ? "No se identificó un trazado continuo. Cambia el color o la tolerancia." : "Extracción realizada; revisa los resultados."
+                self.status = result == nil ? "No continuous trace found. Try another color or tolerance." : "Extraction complete; review the results."
                 self.working = false
             }
         }
