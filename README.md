@@ -176,3 +176,22 @@ These are **approved specifications, not claims of implemented functionality**.
 - Histograms and RR metrics must distinguish all intervals vs selected valid intervals; do not display NN-based HRV measures if event classification is uncertain.
 - Maintain decisions 1–72, including English default with stored EN/ES choice, QT without automatic QTc in the initial version, export of studies one by one, and review before finalized reporting.
 - Focus the next development cycle on a verified Codemagic iOS build followed by image geometry, magnifier calibration, reliable trace extraction, interactive annotations and study persistence.
+
+## Decisions 81–88 — background, small signals, longitudinal review and home (approved)
+**Approved requirements; these additions are not yet implemented or clinically validated.**
+
+81. Support variable paper/background colors using user-selected background samples and automated separation of background, grid and trace. Preserve source RGB values and mask provenance; offer user correction for low contrast or monochrome prints.
+82. For low-amplitude waves offer independent vertical display zoom, contrast enhancement and visual gain adjustment; **never alter amplitude values used for measurements** without explicit calibrated transformation and clear indication.
+83. Detect possible P waves embedded in T waves by comparing T morphology across beats and marking suspect regions; request manual review, never infer that a P wave is actually present without supporting evidence.
+84. Allow paired side-by-side and overlay comparison of two ECG studies from the same patient; match lead identity, time base, sampling and voltage scale while preserving original records and transformations.
+85. Permit clinician-entered reference heart rate alongside automatically measured heart rate. Preserve both, their methods, units, timestamps and any discrepancies; reference is not automatically considered ground truth.
+86. Reports must include the complete ECG and selected enlarged excerpts showing important findings, with annotations, correct derivation ID, scale, and a link/provenance to the original source.
+87. Keep original full-resolution photos and optimized viewing derivatives; provide local storage-space warnings, avoid deleting source images automatically, and allow explicit user-controlled cache cleanup without destroying originals.
+88. Home screen quick actions: New ECG, patient/history, teaching library and Resume pending analyses; save drafts atomically, distinguish draft from clinician-reviewed report.
+
+### Implementation priorities / consistency
+- Keep the 80 earlier decisions, particularly quality indicator global (78), manual adjustable baseline per lead (79), individual study backup only (61), and QT only without automatic QTc in initial release (37).
+- Build a reusable color-mask engine that can distinguish trace, background and ECG grid rather than equating dark pixels with waveform.
+- Record display-only gain/contrast settings separately from physical signal amplitudes; clearly label magnification.
+- For longitudinal overlays retain calibration and any alignment transformation; flag unmatched leads or unknown timing.
+- The current SwiftUI code in the repository is an experimental prototype. App Store Connect and Codemagic setup has been discussed, but successful compilation has not been confirmed in this conversation.
