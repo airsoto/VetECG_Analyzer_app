@@ -195,3 +195,21 @@ These are **approved specifications, not claims of implemented functionality**.
 - Record display-only gain/contrast settings separately from physical signal amplitudes; clearly label magnification.
 - For longitudinal overlays retain calibration and any alignment transformation; flag unmatched leads or unknown timing.
 - The current SwiftUI code in the repository is an experimental prototype. App Store Connect and Codemagic setup has been discussed, but successful compilation has not been confirmed in this conversation.
+
+## Decisions 89–96 — precision timelines and editing tools (approved)
+**Confirmed requirements. These eight functions are planned; they are not yet fully implemented or validated in the current SwiftUI prototype.**
+
+89. Manually define and save multiple independent analysis segments with adjustable start/end cursors, preserving time offsets, lead/source image and segment naming. Do not equate unrelated strips to a continuous recording.
+90. Calculate and display atrial rate (when P events are identifiable) and ventricular rate independently, with synchronized event timelines for P waves and QRS and explicit limits when atrial activity is uncertain.
+91. Identify prolonged ventricular RR pauses, measure duration and inspect underlying P activity; present possible pause mechanisms as *hypotheses* with uncertainty rather than definitive diagnoses.
+92. Detect and group changing QRS morphologies and show their temporal distribution, linked to original beats and clinician-editable classes. Retain the full original signal.
+93. Correct trace extraction by both drawing a substitute trace manually and moving selected trace points; permit deletion/masking of mis-traced sections, undo/redo, and append-only correction history without touching source pixels.
+94. Suggest automatic cross-lead alignment only when temporal relationships are supported; enable manual shift with displayed offset and never presume synchrony from visual proximity or printed arrangement.
+95. Detect ambiguity where waveform pixels overlap text or dark grid lines; offer candidate trace trajectories, mark uncertainty and require user confirmation for any ambiguous reconstruction used in measurements.
+96. Show calibrated values and pixel coordinates for manually placed fiducial markers; provide single-pixel fine stepping, show impact on interval/amplitude measurements and indicate source-image resolution limits.
+
+### Technical invariants and phased delivery
+- Preserve decisions 1–88, default English with persistent EN/ES selection, QT only (no automatic QTc in initial release), per-lead editable baseline, original unmodified ECG and export of individual studies.
+- Segment selection, atrial/QRS markers, morphology class changes and synchronization edits must persist with the selected study and analysis version.
+- Display uncertainty or “not assessable” when P activity, QRS morphology or lead timing cannot be determined reliably.
+- Proposed implementation order: verified green Codemagic build; photographic/PDF geometry and calibration; signal extraction with editable paths; on-device study persistence; interval and event tracking; then diagnostic rules with independent veterinary validation.
