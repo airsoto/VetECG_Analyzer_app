@@ -56,3 +56,22 @@ These are **approved specifications, not claims of implemented functionality**.
 - Preview release should prioritize accurate image geometry, perspective correction, trace color sampling, editable calibration and quality feedback before advanced rhythm recognition.
 - Current SwiftUI extractor is experimental and does **not** implement decisions 25–32 yet.
 
+
+## Decisions 33–40 — beat-level analysis and teaching (approved)
+**Approved requirements; not yet implemented or clinically validated.**
+
+33. Classify each beat automatically and manually, with grouping by similar morphologies. Maintain transparent, editable labels (normal/supraventricular/ventricular/indeterminate) and preserve uncertainty where morphology cannot distinguish origin.
+34. Analyze HR and RR variability with mean/range, SDNN and RMSSD, an RR tachogram and explicit artifact/ectopy exclusion. Display numbers of included/excluded beats and distinguish NN-only metrics from raw RR variability. Insufficient clean data should produce "not calculable".
+35. Interactive Poincaré plot RR(n) versus RR(n+1); selecting a point highlights the exact two consecutive RR intervals and corresponding complexes on the original ECG. Clearly distinguish excluded or uncertain RR pairs.
+36. Per-beat ST displacement measurements relative to a user-confirmable isoelectric reference, with editable fiducial markers. Show methodological limitations of low-quality images and unstable baseline.
+37. Measure **QT only** in the initial version, with manually editable onset of QRS and end of T. **Do not calculate or display automatic QTc**.
+38. Compare QRS morphology with representative (template) normal and ectopic beats, align and superimpose complexes, and quantify differences only after valid baseline, polarity, voltage scaling and alignment. Preserve source lead.
+39. Render reconstructed ECG on calibrated digital ECG paper at chosen 25/50 mm/s and 5/10/20 mm/mV; show raw vs processed/filtered waveform and export annotated PNG/PDF with calibration metadata.
+40. Separate library of rights-cleared canine and feline annotated ECG examples and interactive interpretation exercises from the clinical patient study database.
+
+## Implementation and safety notes for phase 2
+- Every derived quantity links back to image, lead, time, calibration, algorithm version, source fiducial points and manual corrections.
+- Artifact-excluded samples remain visible but not counted in selected statistics. Flag signals with inconsistent scale or possible perspective distortion.
+- Multiple beats can belong to one morphology group; group assignment is editable and should not be equated automatically with diagnosis.
+- Store student/example data separately from confidential patient data, all on-device by default.
+- All current rhythm detection is a **prototype**. Do not label rhythm classes as clinical conclusions without veterinary annotated validation datasets and performance metrics.
