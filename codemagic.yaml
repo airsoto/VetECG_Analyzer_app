@@ -45,9 +45,23 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
-      - name: Set build number
+      - name: Set and validate numeric build number
         script: |
+          set -e
           agvtool new-version -all "$CM_BUILD_NUMBER"
+          python3 - <<'PY'
+          import os, pathlib, re
+          project = pathlib.Path("VetECGAnalyzer.xcodeproj/project.pbxproj")
+          content = project.read_text()
+          number = os.environ["CM_BUILD_NUMBER"]
+          if not number.isdigit():
+              raise SystemExit(f"Invalid numeric build number: {number}")
+          content, n = re.subn(r"(CURRENT_PROJECT_VERSION\s*=\s*)(?:YES|NO|[0-9]+)(\s*;)", lambda m: m.group(1) + number + m.group(2), content)
+          if n == 0:
+              raise SystemExit("CURRENT_PROJECT_VERSION setting not found")
+          project.write_text(content)
+          print(f"Verified CURRENT_PROJECT_VERSION={number} in {n} build settings")
+          PY
       - name: Apply Apple Distribution provisioning profiles
         script: |
           xcode-project use-profiles
