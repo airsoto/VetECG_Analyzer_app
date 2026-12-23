@@ -100,7 +100,7 @@ final class CameraController: NSObject, ObservableObject, AVCapturePhotoCaptureD
             AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
                 DispatchQueue.main.async {
                     if allowed { self?.startSession() }
-                    else { self?.errorMessage = tr("Camera permission denied.") }
+                    else { self?.errorMessage = self?.tr("Camera permission denied.") }
                 }
             }
         default: errorMessage = tr("Enable camera access in Settings.")
