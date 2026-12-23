@@ -30,11 +30,11 @@ enum ECGLeadCrop {
         if layout == .rows {
             let from = cg.height * index / count
             let to = cg.height * (index + 1) / count
-            rect = CGRect(x: 0, y: from, width: cg.width, height: to - from)
+            rect = CGRect(x: 0, y: CGFloat(from), width: CGFloat(cg.width), height: CGFloat(to - from))
         } else {
             let from = cg.width * index / count
             let to = cg.width * (index + 1) / count
-            rect = CGRect(x: from, y: 0, width: to - from, height: cg.height)
+            rect = CGRect(x: CGFloat(from), y: 0, width: CGFloat(to - from), height: CGFloat(cg.height))
         }
         guard let cropped = cg.cropping(to: rect), cropped.width > 10, cropped.height > 10 else { return nil }
         return UIImage(cgImage: cropped)
