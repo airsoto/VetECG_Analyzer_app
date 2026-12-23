@@ -52,7 +52,25 @@ enum AppLanguage {
     "Candidate peaks": "Picos candidatos",
     "Approximate HR: %.0f bpm": "FC aproximada: %.0f lpm",
     "5 mm horizontal": "5 mm horizontales",
-    "5 mm vertical": "5 mm verticales"
+    "5 mm vertical": "5 mm verticales",
+    "Lead configuration": "Configuración de derivaciones",
+    "ECG leads in image": "Derivaciones en la imagen",
+    "Single lead": "Una derivación",
+    "I · II · III": "I · II · III",
+    "I · II · III · aVR · aVL · aVF": "I · II · III · aVR · aVL · aVF",
+    "Arrangement": "Disposición",
+    "Stacked rows": "Filas superpuestas",
+    "Side-by-side columns": "Columnas contiguas",
+    "Leads are cropped into equal rows or columns, in the chosen order. Check that the printed ECG matches before analysis.": "Las derivaciones se recortan en filas o columnas iguales, siguiendo el orden elegido. Comprueba que coincida con el ECG original.",
+    "ECG calibration": "Calibración del ECG",
+    "Place 5 mm cursors on enlarged ECG": "Colocar cursores de 5 mm en ECG ampliado",
+    "Measure 5 mm both horizontally and vertically using the image cursors. Calibration is based on original image pixels.": "Mide 5 mm en horizontal y vertical con los cursores. Se utilizan los píxeles de la imagen original.",
+    "ECG waveform review": "Revisión de ondas ECG",
+    "Detect and review ECG waves": "Detectar y revisar ondas ECG",
+    "Could not load the selected photo.": "No se pudo cargar la fotografía seleccionada.",
+    "Could not load the selected image.": "No se pudo cargar la imagen seleccionada.",
+    "No continuous trace found. Try another color, layout or tolerance.": "No se encontró un trazado continuo. Cambia el color, la disposición o la tolerancia.",
+    "Review provisional waveform boundaries and correct them as needed.": "Revisa los límites provisionales de las ondas y corrígelos cuando sea necesario."
 ]
 }
 
@@ -209,15 +227,19 @@ struct GuidedCameraView: View {
 struct ContentView: View {
     @AppStorage("preferredLanguage") private var preferredLanguage = "en"
     private func tr(_ key: String) -> String { AppLanguage.text(key, preferredLanguage) }
+
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showingCamera = false
     @State private var showingFiles = false
+    @State private var showingCalibration = false
     @State private var image: UIImage?
-    @State private var selectedColor: (UInt8, UInt8, UInt8) = (25,25,25)
+    @State private var selectedColor: (UInt8, UInt8, UInt8) = (25, 25, 25)
     @State private var tolerance = 45.0
     @State private var calibration = ECGCalibration()
     @State private var lead = ECGLead.II
-    @State private var trace: ECGTrace?
+    @State private var leadMode = ECGImageLeadMode.one
+    @State private var layout = ECGImageLayout.rows
+    @State private var traces: [ECGTrace] = []
     @State private var status = "Select an ECG to begin."
     @State private var working = false
 
@@ -225,30 +247,44 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section(tr("Import ECG")) {
-                    HStack {
-                        Button {
-                            showingCamera = true
-                        } label: { Label(tr("Guided camera"), systemImage: "camera.viewfinder") }
-                        Spacer()
-                        PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                            Label(tr("Photos"), systemImage: "photo")
-                        }
+                    // Separate full-width rows prevent the camera Button from stealing
+                    // taps intended for PhotosPicker inside a shared HStack.
+                    Button {
+                        showingCamera = true
+                    } label: {
+                        Label(tr("Guided camera"), systemImage: "camera.viewfinder")
                     }
-                    Button { showingFiles = true } label: {
+                    .buttonStyle(.borderless)
+
+                    PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
+                        Label(tr("Photos"), systemImage: "photo.on.rectangle")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+
+                    Button {
+                        showingFiles = true
+                    } label: {
                         Label(tr("Choose from Files"), systemImage: "folder")
                     }
+                    .buttonStyle(.borderless)
+
                     Text(tr("The level helps with paper on a horizontal surface; perspective correction is still needed."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
+
                 if let image {
                     Section(tr("Image and trace color")) {
                         GeometryReader { geo in
                             Image(uiImage: image)
-                                .resizable().scaledToFit()
+                                .resizable()
+                                .scaledToFit()
                                 .frame(width: geo.size.width, height: 230)
                                 .contentShape(Rectangle())
                                 .onTapGesture { location in
                                     pickColor(in: image, at: location, viewSize: geo.size)
+                                    traces = []
                                 }
                         }
                         .frame(height: 230)
@@ -256,18 +292,49 @@ struct ContentView: View {
                             .font(.caption)
                         HStack {
                             Text(tr("Selected color"))
-                            Circle().fill(Color(red: Double(selectedColor.0)/255, green: Double(selectedColor.1)/255, blue: Double(selectedColor.2)/255)).frame(width: 24, height: 24)
+                            Circle()
+                                .fill(Color(
+                                    red: Double(selectedColor.0) / 255,
+                                    green: Double(selectedColor.1) / 255,
+                                    blue: Double(selectedColor.2) / 255
+                                ))
+                                .frame(width: 26, height: 26)
+                            Text("RGB \(selectedColor.0), \(selectedColor.1), \(selectedColor.2)")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                         HStack {
                             Text(tr("Tolerance"))
                             Slider(value: $tolerance, in: 5...120)
                             Text("\(Int(tolerance))").monospacedDigit()
                         }
+                        .onChange(of: tolerance) { _, _ in traces = [] }
                     }
-                    Section(tr("Experimental calibration")) {
-                        Picker(tr("Lead"), selection: $lead) {
-                            ForEach(ECGLead.allCases) { Text($0.rawValue).tag($0) }
+
+                    Section(tr("Lead configuration")) {
+                        Picker(tr("ECG leads in image"), selection: $leadMode) {
+                            ForEach(ECGImageLeadMode.allCases) { mode in
+                                Text(tr(mode.rawValue)).tag(mode)
+                            }
                         }
+                        .onChange(of: leadMode) { _, _ in traces = [] }
+                        if leadMode == .one {
+                            Picker(tr("Lead"), selection: $lead) {
+                                ForEach(ECGLead.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            .onChange(of: lead) { _, _ in traces = [] }
+                        } else {
+                            Picker(tr("Arrangement"), selection: $layout) {
+                                ForEach(ECGImageLayout.allCases) { option in
+                                    Text(tr(option.rawValue)).tag(option)
+                                }
+                            }
+                            .onChange(of: layout) { _, _ in traces = [] }
+                            Text(tr("Leads are cropped into equal rows or columns, in the chosen order. Check that the printed ECG matches before analysis."))
+                                .font(.caption).foregroundStyle(.orange)
+                        }
+                    }
+
+                    Section(tr("ECG calibration")) {
                         Picker(tr("Speed"), selection: $calibration.speedMmPerSecond) {
                             Text("25 mm/s").tag(25.0)
                             Text("50 mm/s").tag(50.0)
@@ -277,31 +344,35 @@ struct ContentView: View {
                             Text("10 mm/mV").tag(10.0)
                             Text("20 mm/mV").tag(20.0)
                         }
-                        VStack(alignment: .leading) {
-                            Text("\(tr("5 mm horizontal")): \(Int(calibration.horizontalPixelsPer5mm)) \(tr("pixels"))")
-                            Slider(value: $calibration.horizontalPixelsPer5mm, in: 20...400, step: 1)
-                            Text("\(tr("5 mm vertical")): \(Int(calibration.verticalPixelsPer5mm)) \(tr("pixels"))")
-                            Slider(value: $calibration.verticalPixelsPer5mm, in: 20...400, step: 1)
+                        Button {
+                            showingCalibration = true
+                        } label: {
+                            Label(tr("Place 5 mm cursors on enlarged ECG"), systemImage: "ruler")
                         }
-                        Text(tr("Pending: magnifier with two cursors and perspective correction."))
-                            .font(.caption).foregroundStyle(.orange)
+                        Text(String(format: "5 mm horizontal: %.1f px · vertical: %.1f px",
+                                    calibration.horizontalPixelsPer5mm,
+                                    calibration.verticalPixelsPer5mm))
+                            .font(.caption).monospacedDigit()
+                        Text(tr("Measure 5 mm both horizontally and vertically using the image cursors. Calibration is based on original image pixels."))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
-                    Section(tr("Digitize")) {
-                        Button(working ? tr("Processing…") : tr("Extract signal (experimental)")) {
-                            process(image)
-                        }.disabled(working)
-                        Text(tr(status)).font(.caption)
-                        if let trace {
-                            Text("\(tr("Valid samples")): \(trace.samples.count)")
-                            Text("\(tr("Candidate peaks")): \(trace.summary.detectedPeaks)")
-                            if let hr = trace.summary.meanHeartRateBPM {
-                                Text(String(format: tr("Approximate HR: %.0f bpm"), hr))
-                            }
-                            ShareLink(item: exportJSON(trace), preview: SharePreview(tr("Digitized ECG"))) {
-                                Label(tr("Share JSON"), systemImage: "square.and.arrow.up")
-                            }
+
+                    Section(tr("ECG waveform review")) {
+                        Button {
+                            analyze(image)
+                        } label: {
+                            Label(working ? tr("Processing…") : tr("Detect and review ECG waves"),
+                                  systemImage: "waveform.path.ecg")
+                        }
+                        .disabled(working)
+                        Text(tr(status)).font(.caption).foregroundStyle(.secondary)
+                        ForEach(traces.indices, id: \.self) { index in
+                            ECGTraceReviewView(trace: traces[index])
+                                .id(index)
+                        }
+                        if !traces.isEmpty {
                             Text(tr("These estimates are NOT validated clinical measurements."))
-                                .foregroundStyle(.orange).font(.caption)
+                                .font(.caption).foregroundStyle(.orange)
                         }
                     }
                 }
@@ -320,14 +391,27 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showingCamera) {
-                GuidedCameraView { newImage in image = newImage; trace = nil }
+                GuidedCameraView { newImage in
+                    image = newImage
+                    traces = []
+                    selectedPhoto = nil
+                }
+            }
+            .sheet(isPresented: $showingCalibration) {
+                if let image {
+                    ECGFiveMillimeterCalibrationView(image: image, calibration: $calibration)
+                }
             }
             .onChange(of: selectedPhoto) { _, photo in
+                guard let photo else { return }
                 Task {
-                    if let data = try? await photo?.loadTransferable(type: Data.self),
+                    if let data = try? await photo.loadTransferable(type: Data.self),
                        let result = UIImage(data: data) {
                         image = result
-                        trace = nil
+                        traces = []
+                        status = "Select an ECG to begin."
+                    } else {
+                        status = "Could not load the selected photo."
                     }
                 }
             }
@@ -337,30 +421,42 @@ struct ContentView: View {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 if let data = try? Data(contentsOf: url), let loaded = UIImage(data: data) {
                     image = loaded
-                    trace = nil
+                    traces = []
+                } else {
+                    status = "Could not load the selected image."
                 }
             }
         }
     }
 
-    private func exportJSON(_ trace: ECGTrace) -> String {
-        guard let data = try? JSONEncoder().encode(trace),
-              let text = String(data: data, encoding: .utf8) else { return "{}" }
-        return text
-    }
-
-    private func process(_ image: UIImage) {
+    private func analyze(_ source: UIImage) {
         working = true
+        traces = []
         status = "Processing image…"
-        let color = selectedColor
+        let rgb = selectedColor
         let config = calibration
         let tol = tolerance
-        let chosenLead = lead
+        let mode = leadMode
+        let selectedLead = lead
+        let selectedLayout = layout
         Task.detached(priority: .userInitiated) {
-            let result = ECGTraceExtractor.extract(image: image, rgb: color, tolerance: tol, calibration: config, lead: chosenLead)
+            let leads = mode == .one ? [selectedLead] : mode.leads
+            var newTraces: [ECGTrace] = []
+            for (index, currentLead) in leads.enumerated() {
+                let cropped = mode == .one ? source : ECGLeadCrop.image(source, index: index, count: leads.count, layout: selectedLayout)
+                if let cropped,
+                   let detected = ECGTraceExtractor.extract(
+                      image: cropped, rgb: rgb, tolerance: tol,
+                      calibration: config, lead: currentLead
+                   ) {
+                    newTraces.append(detected)
+                }
+            }
             await MainActor.run {
-                self.trace = result
-                self.status = result == nil ? "No continuous trace found. Try another color or tolerance." : "Extraction complete; review the results."
+                self.traces = newTraces
+                self.status = newTraces.isEmpty
+                    ? "No continuous trace found. Try another color, layout or tolerance."
+                    : "Review provisional waveform boundaries and correct them as needed."
                 self.working = false
             }
         }
