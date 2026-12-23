@@ -45,6 +45,15 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
+      - name: Verify iOS AppIcon file
+        script: |
+          set -e
+          ICON="VetECGAnalyzer/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          if [ ! -f "$ICON" ]; then
+            echo "ERROR: Missing $ICON. Upload the selected 1024x1024 PNG to this exact GitHub path before starting TestFlight."
+            exit 1
+          fi
+          sips -g pixelWidth -g pixelHeight "$ICON"
       - name: Set and validate numeric build number
         script: |
           set -e
