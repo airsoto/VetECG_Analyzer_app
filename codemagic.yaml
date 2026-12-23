@@ -51,17 +51,24 @@ workflows:
       - name: Apply Apple Distribution provisioning profiles
         script: |
           xcode-project use-profiles
-      - name: Build signed IPA
+      - name: Build signed IPA (save detailed diagnostics)
         script: |
+          set -o pipefail
           xcode-project build-ipa \
             --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME"
+            --scheme "$XCODE_SCHEME" 2>&1 | tee /tmp/vetecg-ipa-output.log || {
+              echo "===== Swift compilation errors from Xcode log files ====="
+              find /tmp/xcodebuild_logs -type f -name '*.log' -exec grep -nE -C 3 'error:|fatal error:|The following build commands failed' {} + || true
+              echo "===== End diagnostic extraction ====="
+              exit 1
+            }
       - name: Confirm IPA generated
         script: |
           test -n "$(find "$CM_BUILD_DIR/build/ios/ipa" -name '*.ipa' -print -quit)"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+      - /tmp/vetecg-ipa-output.log
     publishing:
       app_store_connect:
         auth: integration
