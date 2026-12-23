@@ -99,6 +99,7 @@ struct ECGFiveMillimeterCalibrationView: View {
                             }
                         }
                         .frame(width: width, height: height)
+                        .coordinateSpace(name: "ecgCalibrationImage")
                         .contentShape(Rectangle())
                         .onTapGesture { location in
                             let value = horizontal ? location.x / width : location.y / height
@@ -133,7 +134,7 @@ struct ECGFiveMillimeterCalibrationView: View {
         Circle().fill(isFirst ? Color.red : Color.cyan)
             .frame(width: 28, height: 28)
             .position(x: x, y: 25)
-            .gesture(DragGesture(minimumDistance: 0).onChanged { gesture in
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("ecgCalibrationImage")).onChanged { gesture in
                 let value = clamped(gesture.location.x / width)
                 if isFirst { first = value } else { second = value }
             })
@@ -143,7 +144,7 @@ struct ECGFiveMillimeterCalibrationView: View {
         Circle().fill(isFirst ? Color.red : Color.cyan)
             .frame(width: 28, height: 28)
             .position(x: 25, y: y)
-            .gesture(DragGesture(minimumDistance: 0).onChanged { gesture in
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("ecgCalibrationImage")).onChanged { gesture in
                 let value = clamped(gesture.location.y / height)
                 if isFirst { first = value } else { second = value }
             })
