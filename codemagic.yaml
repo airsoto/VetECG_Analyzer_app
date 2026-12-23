@@ -45,13 +45,20 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
-      - name: Verify iOS AppIcon file
+      - name: Validate and resize iOS AppIcon to 1024x1024
         script: |
           set -e
           ICON="VetECGAnalyzer/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           if [ ! -f "$ICON" ]; then
-            echo "ERROR: Missing $ICON. Upload the selected 1024x1024 PNG to this exact GitHub path before starting TestFlight."
+            echo "ERROR: Missing $ICON. Upload the selected app icon PNG to GitHub."
             exit 1
+          fi
+          WIDTH=$(sips -g pixelWidth "$ICON" | awk '/pixelWidth:/ {print $2}')
+          HEIGHT=$(sips -g pixelHeight "$ICON" | awk '/pixelHeight:/ {print $2}')
+          if [ "$WIDTH" != "1024" ] || [ "$HEIGHT" != "1024" ]; then
+            echo "Resizing AppIcon from ${WIDTH}x${HEIGHT} to 1024x1024"
+            sips -s format png -z 1024 1024 "$ICON" --out /tmp/VetECG-AppIcon-1024.png
+            mv /tmp/VetECG-AppIcon-1024.png "$ICON"
           fi
           sips -g pixelWidth -g pixelHeight "$ICON"
       - name: Set and validate numeric build number
