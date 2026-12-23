@@ -21,6 +21,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.airsoto.VetECGAnalyzer
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_CFBundleDisplayName: VetECG Analyzer
         INFOPLIST_KEY_NSCameraUsageDescription: La cámara se utiliza para fotografiar ECG veterinarios.
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Selecciona fotografías de ECG para analizarlas.
