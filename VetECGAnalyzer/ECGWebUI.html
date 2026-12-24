@@ -9,6 +9,46 @@ body{font-size:14px}button{touch-action:manipulation}.card{border-radius:15px}
 .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}.hamburger{font-size:24px;line-height:1;width:44px;height:44px;background:#1a3b55;border:1px solid #5b8699;display:grid;place-items:center;padding:0;border-radius:12px}.hamburger:focus-visible{outline:2px solid #73e5df}
 .drawer-backdrop{position:fixed;inset:0;background:#030913bd;z-index:199;display:none}.drawer-backdrop.open{display:block}.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);background:#102238;z-index:200;transform:translateX(110%);transition:transform .23s ease;overflow-y:auto;box-shadow:-16px 0 42px #0009;padding:18px;border-left:1px solid #3c6174}.drawer.open{transform:translateX(0)}.drawer h2{margin:0 0 12px}.drawer-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0}.drawer-tabs button{font-size:12px;padding:8px 4px}.drawer-tabs button.active{background:#197279}.archive-item{margin:8px 0;padding:10px;border:1px solid #36566a;border-radius:10px;display:grid;gap:5px;background:#192d43}.archive-item small{font-size:10px;color:#a6c4d9}.archive-item .line button{padding:5px 8px;min-height:33px}.drawer-section[hidden]{display:none}.import-native{display:none;align-items:center;gap:8px;margin:8px 0}.import-native button{flex:1;background:#1a5661}.status{border-color:#278a91}.choice.selected{border-color:#50dbd5} .editSurface canvas{touch-action:none}
 @media(max-width:850px){.import-native.native{display:flex}header{gap:4px}header h1{font-size:20px}header p{font-size:11px}.wrap{padding:5px}.card{padding:12px}.zoom{position:sticky;top:0;z-index:5;background:#132339d9;padding:5px;border-radius:9px}.modalbody{padding:5px}.editSurface{min-height:300px}}
+
+/* ECG-first layout: the imported tracing takes priority over workflow forms. */
+body.ecg-loaded .wrap{grid-template-columns:225px minmax(0,1fr);gap:8px;padding:8px}
+body.ecg-loaded .wrap>aside.card{padding:10px;font-size:12px}
+body.ecg-loaded #steps{display:none}
+body.ecg-loaded .wrap>aside.card h3{margin-top:9px}
+body.ecg-loaded .wrap>aside.card .field{margin:5px 0}
+body.ecg-loaded .wrap>aside.card .help{margin:5px 0;padding:7px}
+body.ecg-loaded .wrap>main.card{padding:9px}
+body.ecg-loaded .viewer{height:min(73vh,850px);min-height:320px}
+#ecgQuickRail,#ecgControlsBackdrop,#ecgFocusHint{display:none}
+@media(max-width:850px){
+  body.ecg-loaded{overflow-x:hidden}
+  body.ecg-loaded header{padding:6px 9px;min-height:42px;gap:4px}
+  body.ecg-loaded header h1{font-size:18px}
+  body.ecg-loaded header h1 small,body.ecg-loaded header p{display:none}
+  body.ecg-loaded .top-actions{gap:4px}
+  body.ecg-loaded .top-actions button{height:34px;min-height:34px}
+  body.ecg-loaded .hamburger{width:37px;height:37px;font-size:22px}
+  body.ecg-loaded .wrap{display:block;padding:3px;margin:0}
+  body.ecg-loaded .wrap>main.card{width:100%;margin:0;padding:4px;border-radius:9px}
+  body.ecg-loaded .wrap>main.card>h2{display:none}
+  body.ecg-loaded .zoom{margin:2px 0;padding:3px;gap:5px;flex-wrap:nowrap;position:relative;top:auto}
+  body.ecg-loaded .zoom button{padding:4px 8px;min-height:31px}
+  body.ecg-loaded .zoom .pill{padding:3px 6px;font-size:10px}
+  body.ecg-loaded .status{padding:5px 8px;margin:3px 0;font-size:11px;line-height:1.35;min-height:25px;max-height:42px;overflow:hidden}
+  body.ecg-loaded #viewer{height:calc(100dvh - 138px);min-height:255px;max-height:none;border-radius:8px}
+  body.ecg-loaded #viewer+.hint{display:none}
+  body.ecg-loaded .wrap>aside.card{position:fixed;right:0;top:0;bottom:0;width:min(340px,90vw);border-radius:0;padding:14px;overflow-y:auto;overscroll-behavior:contain;transform:translateX(110%);transition:transform .22s ease;z-index:155;box-shadow:-12px 0 36px #000b}
+  body.ecg-loaded.ecg-controls-open .wrap>aside.card{transform:translateX(0)}
+  body.ecg-loaded #ecgControlsBackdrop{display:none;position:fixed;inset:0;background:#030914bc;z-index:154}
+  body.ecg-loaded.ecg-controls-open #ecgControlsBackdrop{display:block}
+  body.ecg-loaded #ecgQuickRail{display:flex;position:fixed;z-index:43;right:5px;top:50%;transform:translateY(-42%);flex-direction:column;gap:4px;width:57px;padding:5px 3px;border:1px solid #49828b9c;border-radius:14px;background:#0b2433d9;backdrop-filter:blur(12px);box-shadow:0 6px 24px #0005}
+  #ecgQuickRail button{height:49px;min-height:49px;min-width:0;width:100%;font-size:19px;font-weight:700;line-height:1.05;border-radius:9px;border-color:#446c7b;background:#18384bcf;padding:3px;touch-action:manipulation}
+  #ecgQuickRail button small{display:block;font-size:9px;margin-top:3px;font-weight:550;white-space:nowrap}
+  #ecgQuickRail button:disabled{opacity:.38}
+  body.ecg-loaded #ecgFocusHint{display:block;position:fixed;z-index:40;left:8px;bottom:max(5px,env(safe-area-inset-bottom));max-width:calc(100vw - 83px);padding:5px 9px;border-radius:8px;background:#102d3adb;border:1px solid #277e82;font-size:10px;color:#d9fff6;pointer-events:none}
+  body.ecg-loaded.ecg-controls-open #ecgQuickRail{visibility:hidden}
+}
+
 </style></head>
 <body><header><div><h1>Vet<span>ECG</span> Analyzer <small style="font-size:12px;color:#ffcc7b">· Guided ECG editor v9</small></h1><p>Calibración → recuadre de latido → ajuste sobre el trazado ampliado → reutilización de plantillas</p></div><div class="top-actions"><button id="languageSwitch" title="Switch language">ES</button><button id="menuToggle" class="hamburger" aria-label="Open menu">☰</button></div></header>
 <div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="drawer" id="appDrawer" aria-label="App options">
@@ -50,6 +90,15 @@ body{font-size:14px}button{touch-action:manipulation}.card{border-radius:15px}
 </main></div>
 <div id="editor" class="overlay" role="dialog" aria-modal="true"><div class="modal"><div class="modalHead"><h2>Editor ampliado · <span id="editingType" class="name">P–QRS–T</span></h2><button id="close">Cerrar</button></div><div class="modalbody"><section><div class="editGuide" id="editGuide">Selecciona la forma a la derecha. Arrastra «Mover» hasta el inicio del latido y ajusta cada círculo: P (verde), QRS/CPV (ámbar), T (azul). Q inicial y S final pueden moverse también verticalmente. Escoge R, qR o Rs a la derecha; los extremos se conectan con las ondas vecinas.</div><div class="editSurface"><canvas id="detail" width="1100" height="600"></canvas></div><div class="legend"><span style="color:#38b879">● P</span><span style="color:#cc8000">● QRS / CVP</span><span style="color:#358ade">● T</span><span style="color:#b375ed">● ST respecto a línea isoeléctrica</span><span>◆ mover todo</span><span>Arrastrar extremo = cambiar duración</span></div><div id="editMetrics" class="tags"></div><div id="qrsMorphology" class="field" style="display:none"><label for="qrsMode">Morfología QRS</label><select id="qrsMode"><option value="R">R (sin q ni S)</option><option value="qR">qR (q negativa y R positiva)</option><option value="Rs">Rs (R positiva y s negativa)</option></select><p class="hint">Los círculos Q y S pueden estar por encima o por debajo de la línea isoeléctrica. Arrástralos sobre el ECG original.</p></div><div class="controls" id="fineControls"></div></section><aside class="editorSide"><h3 style="margin-top:0">Selecciona la forma</h3><div id="choices"></div><p class="note">Las formas CVP derecho/izquierdo son esquemas orientativos basados en la referencia aportada, no patrones diagnósticos universales.</p><button id="resetShape">Restablecer forma elegida</button><p class="hint">Después de adaptarla al complejo real, confirma. Su geometría se guardará para reutilizarla en el resto del ECG.</p></aside></div><div class="modalFoot"><span class="sub" id="editorFooter">Ajuste manual visual · tiempos en segundos</span><div class="line"><button id="delete">Eliminar marca</button><button id="confirm" class="primary">✓ Confirmar este complejo y guardar plantilla</button></div></div></div></div>
 <footer class="footer">VetECG Analyzer · prototipo de medición manual para evaluación técnica · No se realizan diagnósticos automáticos.</footer>
+<div id="ecgControlsBackdrop" aria-hidden="true"></div>
+<nav id="ecgQuickRail" aria-label="ECG quick tools">
+<button id="qCal" title="5 mm calibration"><span>↔</span><small>5 mm</small></button>
+<button id="qBox" title="Select beat"><span>▱</span><small>Beat</small></button>
+<button id="qReuse" title="Insert a copy"><span>＋</span><small>Copy</small></button>
+<button id="qLead" title="Change lead"><span id="qLeadValue">II</span><small>Lead</small></button>
+<button id="qSettings" title="Open ECG settings"><span>⚙</span><small>More</small></button>
+</nav>
+<div id="ecgFocusHint" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 (() => {
@@ -89,7 +138,57 @@ function refreshSteps(){const names=[['Imagen','Carga un ECG'],['Calibración','
 '5. Pulsa «Insertar otro igual», toca otro latido y arrastra el complejo libremente. Solo abre los puntos al pulsar Editar.'
 ][n];$('calibrate').disabled=!valid();$('resetCal').disabled=!valid();$('boxBtn').disabled=!calibrated();$('reuse').disabled=!state.ready;$('reuse').textContent=state.ready?'＋ '+(window.VetLang==='es'?'Insertar otro ':'Insert another ')+types[state.ready].name:'＋ Insert another complex';$('newType').disabled=!calibrated();$('templateHint').textContent=state.ready?'Plantilla confirmada: '+types[state.ready].name+'. Arrastra las copias sin editar sus puntos; usa Editar únicamente cuando lo necesites.':'Confirma una plantilla ampliada para reutilizar su forma.';}
 function status(s){$('status').textContent=s;}
-function imageLoaded(img,url){if(state.imgUrl?.startsWith('blob:'))URL.revokeObjectURL(state.imgUrl);state.image=img;state.imgUrl=url;state.width=img.naturalWidth;state.height=img.naturalHeight;state.cal=[];state.mode='none';state.marks=[];state.selected=null;state.active=null;state.ready=false;state.first=null;$('original').src=url;$('stage').style.display='block';$('overview').setAttribute('viewBox',`0 0 ${state.width} ${state.height}`);fit();refresh();state.mode='cal';status('1/3 · Toca dos líneas verticales de la cuadrícula separadas 5 mm; no hace falta pulsar ningún botón.');}
+
+/* Mobile ECG-first viewport. The full workflow remains available in a settings drawer. */
+function quickLabel(en,es){return window.VetLang==='es'?es:en}
+function syncECGQuickRail(){
+ const q=(id)=>document.getElementById(id);
+ q('qCal').querySelector('small').textContent='5 mm';
+ q('qBox').querySelector('small').textContent=quickLabel('Beat','Latido');
+ q('qReuse').querySelector('small').textContent=quickLabel('Copy','Copiar');
+ q('qLead').querySelector('small').textContent=quickLabel('Lead','Deriv.');
+ q('qSettings').querySelector('small').textContent=quickLabel('More','Ajustes');
+ q('qCal').disabled=!valid();
+ q('qBox').disabled=!calibrated();
+ q('qReuse').disabled=!state.ready;
+ q('qLeadValue').textContent=$('lead').value;
+ const hint=!calibrated()
+   ?quickLabel('Step 1 · Tap two grid lines 5 mm apart.','Paso 1 · Marca dos líneas separadas 5 mm.')
+   :state.marks.length===0
+     ?quickLabel('Step 2 · Draw a rectangle around a beat.','Paso 2 · Recuadra un latido.')
+     :quickLabel('Drag copied beats or use the edit icon.','Arrastra los complejos o pulsa el icono de edición.');
+ q('ecgFocusHint').textContent=hint;
+}
+function showECGControls(show){
+ document.body.classList.toggle('ecg-controls-open',show);
+ if(!show){requestAnimationFrame(()=>{if(valid())fit()})}
+}
+function activateECGViewport(){
+ document.body.classList.add('ecg-loaded');
+ document.body.classList.remove('ecg-controls-open');
+ syncECGQuickRail();
+ requestAnimationFrame(()=>{
+   if(valid())fit();
+   window.scrollTo(0,0);
+   $('viewer').scrollTop=0;
+   $('viewer').scrollLeft=0;
+ });
+}
+$('qCal').onclick=()=>$('calibrate').click();
+$('qBox').onclick=()=>$('boxBtn').click();
+$('qReuse').onclick=()=>$('reuse').click();
+$('qSettings').onclick=()=>showECGControls(true);
+$('ecgControlsBackdrop').onclick=()=>showECGControls(false);
+$('qLead').onclick=()=>{
+ const available=$('leadMode').value==='six'?['I','II','III','aVR','aVL','aVF']:
+                   $('leadMode').value==='three'?['I','II','III']:[$('lead').value];
+ const at=available.indexOf($('lead').value);
+ $('lead').value=available[(at+1+available.length)%available.length];
+ $('lead').dispatchEvent(new Event('change',{bubbles:true}));
+ syncECGQuickRail();
+};
+
+function imageLoaded(img,url){if(state.imgUrl?.startsWith('blob:'))URL.revokeObjectURL(state.imgUrl);state.image=img;state.imgUrl=url;state.width=img.naturalWidth;state.height=img.naturalHeight;state.cal=[];state.mode='none';state.marks=[];state.selected=null;state.active=null;state.ready=false;state.first=null;$('original').src=url;$('stage').style.display='block';$('overview').setAttribute('viewBox',`0 0 ${state.width} ${state.height}`);fit();refresh();state.mode='cal';status('1/3 · Toca dos líneas verticales de la cuadrícula separadas 5 mm; no hace falta pulsar ningún botón.');activateECGViewport();}
 $('file').onchange=e=>{studyId=(crypto.randomUUID?crypto.randomUUID():'ecg'+Date.now());favorite=false;const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>imageLoaded(img,url);img.onerror=()=>alert('No se pudo leer la imagen.');img.src=url};
 function demo(){const cv=document.createElement('canvas');cv.width=1600;cv.height=600;const c=cv.getContext('2d');c.fillStyle='#fffcf6';c.fillRect(0,0,1600,600);for(const n of [10,50]){c.beginPath();c.strokeStyle=n===10?'#f0d9df':'#eab3bf';c.lineWidth=n===10?.7:1.2;for(let x=0;x<1600;x+=n){c.moveTo(x,0);c.lineTo(x,600)}for(let y=0;y<600;y+=n){c.moveTo(0,y);c.lineTo(1600,y)}c.stroke()}c.beginPath();c.strokeStyle='#263a45';c.lineWidth=3.0;for(let x=0;x<1600;x++){let y=310;for(let base=180;base<1600;base+=340){const d=x-base;y-=16*Math.exp(-Math.pow((d+80)/20,2));y+=10*Math.exp(-Math.pow((d+9)/5,2));y-=108*Math.exp(-Math.pow(d/4,2));y+=42*Math.exp(-Math.pow((d-11)/6,2));y-=35*Math.exp(-Math.pow((d-100)/35,2))}if(x===0)c.moveTo(x,y);else c.lineTo(x,y)}c.stroke();const img=new Image();img.onload=()=>imageLoaded(img,img.src);img.src=cv.toDataURL('image/png')}
 $('demo').onclick=demo;
@@ -173,7 +272,7 @@ function repaintOverview(){const root=$('overview');root.replaceChildren();if(!v
   }
  }
  root.classList.toggle('interact',state.mode==='cal'||state.mode==='box'||state.mode==='place');}
-function refresh(){refreshSteps();repaintOverview();$('calInfo').textContent=calibrated()?f(spanPx(),1)+' px / 5 mm':'Pendiente';$('count').textContent=state.marks.length+' marcas';const div=$('items');div.replaceChildren();if(!state.marks.length){div.innerHTML='<p class="hint">Todavía no hay marcas.</p>'}else for(const mark of state.marks){const v=document.createElement('div');v.className='marked';const label=document.createElement('span');label.textContent='#'+mark.id+' · '+types[mark.type].name+' · '+mark.lead+(mark.confirmed?' ✓':'');const b=document.createElement('button');b.textContent='Editar';b.onclick=()=>showEditor(mark);v.append(label,b);div.append(v)}renderMetrics();scheduleAutoSave();}
+function refresh(){refreshSteps();repaintOverview();if(document.body.classList.contains('ecg-loaded'))syncECGQuickRail();$('calInfo').textContent=calibrated()?f(spanPx(),1)+' px / 5 mm':'Pendiente';$('count').textContent=state.marks.length+' marcas';const div=$('items');div.replaceChildren();if(!state.marks.length){div.innerHTML='<p class="hint">Todavía no hay marcas.</p>'}else for(const mark of state.marks){const v=document.createElement('div');v.className='marked';const label=document.createElement('span');label.textContent='#'+mark.id+' · '+types[mark.type].name+' · '+mark.lead+(mark.confirmed?' ✓':'');const b=document.createElement('button');b.textContent='Editar';b.onclick=()=>showEditor(mark);v.append(label,b);div.append(v)}renderMetrics();scheduleAutoSave();}
 let drag=null;
 $('overview').addEventListener('pointerdown',e=>{if(!valid())return;const p=pt(e);if(!p)return;const editIcon=e.target.closest('[data-edit-id]');if(editIcon){e.preventDefault();e.stopPropagation();const item=state.marks.find(m=>m.id===+editIcon.dataset.editId);if(item)showEditor(item);return;}const group=e.target.closest('[data-id]');if(group&&state.mode!=='cal'&&state.mode!=='box'&&state.mode!=='place'){const mark=state.marks.find(m=>m.id===+group.dataset.id);if(mark){e.preventDefault();state.selected=mark.id;drag={kind:'move',mark,start:p,x:mark.x,y:mark.y,box:{...mark.box}};$('overview').setPointerCapture(e.pointerId);repaintOverview();status('Arrastra este complejo a su nueva posición. Para ajustar sus puntos, utiliza Editar en la lista de marcas.');return}}
  if(state.mode==='cal'){state.cal.push(p.x);if(state.cal.length>=2){state.cal=state.cal.slice(-2);state.mode='box';status('2/3 · Calibración guardada. Arrastra un recuadro sobre un complejo: se ampliará automáticamente.')}else status('Toca la segunda línea de la cuadrícula a 5 mm horizontales.');refresh();return}
@@ -555,7 +654,7 @@ function translateDom(){if(translating)return;translating=true;try{
 let translateTimer=null;
 const observer=new MutationObserver(()=>{if(!translating){clearTimeout(translateTimer);translateTimer=setTimeout(translateDom,40)}});
 observer.observe(document.body,{subtree:true,characterData:true,childList:true});
-$('languageSwitch').onclick=()=>{window.VetLang=window.VetLang==='en'?'es':'en';safeSet('vetecgLanguage',window.VetLang);sourceText.forEach?.(()=>{});translateDom();refresh();sendToNative('language',{lang:window.VetLang});};
+$('languageSwitch').onclick=()=>{window.VetLang=window.VetLang==='en'?'es':'en';safeSet('vetecgLanguage',window.VetLang);sourceText.forEach?.(()=>{});translateDom();refresh();syncECGQuickRail();sendToNative('language',{lang:window.VetLang});};
 function drawerOpen(open){$('appDrawer').classList.toggle('open',open);$('drawerBackdrop').classList.toggle('open',open);if(open)refreshArchive()}
 $('menuToggle').onclick=()=>drawerOpen(true);$('drawerClose').onclick=()=>drawerOpen(false);$('drawerBackdrop').onclick=()=>drawerOpen(false);
 for(const btn of document.querySelectorAll('[data-tab]'))btn.onclick=()=>{
