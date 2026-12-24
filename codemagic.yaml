@@ -12,10 +12,27 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
+      - name: Check offline ECG editor bundled source
+        script: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("VetECGAnalyzer/ECGWebUI.html").read_text(encoding="utf-8")
+          required = ["VetECGiOS", "languageSwitch", "nativePhotos", "nativeCamera",
+                      "appDrawer", "sectionHistory", "sectionFavorites", "sectionTheory",
+                      "QRS", "calibrate", "five", "saveStudy"]
+          absent = [key for key in required if key not in html]
+          if absent or len(html) < 50000:
+              raise SystemExit(f"Offline ECG editor incomplete: {absent}")
+          print(f"Offline ECG editor source present ({len(html)} characters).")
+          PY
       - name: Build simulator app
         script: |
           set -o pipefail
           xcodebuild -project VetECGAnalyzer.xcodeproj -scheme VetECGAnalyzer -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Verify iPhone simulator editor resource
+        script: |
+          test -s build/Build/Products/Debug-iphonesimulator/VetECGAnalyzer.app/ECGWebUI.html
       - name: Run unit tests
         script: |
           set -o pipefail
@@ -45,6 +62,20 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
+      - name: Check offline ECG editor bundled source
+        script: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("VetECGAnalyzer/ECGWebUI.html").read_text(encoding="utf-8")
+          required = ["VetECGiOS", "languageSwitch", "nativePhotos", "nativeCamera",
+                      "appDrawer", "sectionHistory", "sectionFavorites", "sectionTheory",
+                      "QRS", "calibrate", "five", "saveStudy"]
+          absent = [key for key in required if key not in html]
+          if absent or len(html) < 50000:
+              raise SystemExit(f"Offline ECG editor incomplete: {absent}")
+          print(f"Offline ECG editor source present ({len(html)} characters).")
+          PY
       - name: Validate and resize iOS AppIcon to 1024x1024
         script: |
           set -e
@@ -94,9 +125,25 @@ workflows:
               echo "===== End diagnostic extraction ====="
               exit 1
             }
-      - name: Confirm IPA generated
+      - name: Confirm IPA and embedded offline editor
         script: |
-          test -n "$(find "$CM_BUILD_DIR/build/ios/ipa" -name '*.ipa' -print -quit)"
+          set -e
+          IPA=$(find "$CM_BUILD_DIR/build/ios/ipa" -name '*.ipa' -print -quit)
+          test -n "$IPA"
+          unzip -Z -1 "$IPA" | grep -Eq '^Payload/[^/]+\\.app/ECGWebUI\\.html
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - /tmp/vetecg-ipa-output.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Upload to App Store Connect/TestFlight; do NOT auto-submit
+        # for external beta review or public App Store review.
+        submit_to_testflight: false
+        submit_to_app_store: false
+
+          echo "ECGWebUI.html is packaged within the signed iPhone app."
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
