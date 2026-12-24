@@ -555,7 +555,7 @@ function translateDom(){if(translating)return;translating=true;try{
 let translateTimer=null;
 const observer=new MutationObserver(()=>{if(!translating){clearTimeout(translateTimer);translateTimer=setTimeout(translateDom,40)}});
 observer.observe(document.body,{subtree:true,characterData:true,childList:true});
-$('languageSwitch').onclick=()=>{window.VetLang=window.VetLang==='en'?'es':'en';safeSet('vetecgLanguage',window.VetLang);sourceText.forEach?.(()=>{});translateDom();refresh();};
+$('languageSwitch').onclick=()=>{window.VetLang=window.VetLang==='en'?'es':'en';safeSet('vetecgLanguage',window.VetLang);sourceText.forEach?.(()=>{});translateDom();refresh();sendToNative('language',{lang:window.VetLang});};
 function drawerOpen(open){$('appDrawer').classList.toggle('open',open);$('drawerBackdrop').classList.toggle('open',open);if(open)refreshArchive()}
 $('menuToggle').onclick=()=>drawerOpen(true);$('drawerClose').onclick=()=>drawerOpen(false);$('drawerBackdrop').onclick=()=>drawerOpen(false);
 for(const btn of document.querySelectorAll('[data-tab]'))btn.onclick=()=>{
@@ -599,7 +599,7 @@ function downloadIOS(name,blob){if(!nativeBridge){browserDownload(name,blob);ret
 // Button event handlers in v8 close over download(); rebind export buttons to native via a function-level export hook.
 window.VetECGiOS.downloadIOS=downloadIOS;
 let lastFileSaveId=null;
-setTimeout(()=>{translateDom();refreshArchive()},120);
+setTimeout(()=>{translateDom();refreshArchive();sendToNative('language',{lang:window.VetLang});},120);
 
 })();
 </script></body></html>
