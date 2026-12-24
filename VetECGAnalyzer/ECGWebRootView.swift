@@ -18,17 +18,20 @@ final class ECGWebModel: ObservableObject {
             importError = "The selected image could not be opened."
             return
         }
-        // iOS decodes the orientation before sending pixels to the manual ECG editor.
-        // Cap very large captures to keep WebKit memory use bounded on iPhones.
-        let maxEdge: CGFloat = 3000
-        let ratio = min(1, maxEdge / max(image.size.width, image.size.height))
-        let output: UIImage
-        if ratio < 1 {
-            let newSize = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
-            let renderer = UIGraphicsImageRenderer(size: newSize)
-            output = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
-        } else {
-            output = image
+        // Normalize orientation and preserve ECG grid detail at a bounded pixel size.
+        // Explicit renderer scale = 1 avoids accidental 3× memory use on Retina phones.
+        let maxEdge: CGFloat = 5000
+        let sourcePixels = CGSize(width: image.size.width * image.scale,
+                                  height: image.size.height * image.scale)
+        let ratio = min(1.0, maxEdge / max(sourcePixels.width, sourcePixels.height))
+        let newSize = CGSize(width: max(1, sourcePixels.width * ratio),
+                             height: max(1, sourcePixels.height * ratio))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: newSize, format: format)
+        let output = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: newSize))
         }
         guard let bytes = output.jpegData(compressionQuality: 0.92) else {
             importError = "The selected image could not be processed."
