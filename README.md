@@ -217,10 +217,24 @@ These are **approved specifications, not claims of implemented functionality**.
 ## TestFlight deployment (configured in codemagic.yaml)
 - The existing `ios-simulator` CI workflow remains available.
 - The new `ios-testflight` workflow uses the user's existing Codemagic App Store Connect integration **Codemagic AJC Player** and explicit Bundle ID `com.airsoto.VetECGAnalyzer`.
-- XcodeGen creates the project, `agvtool` assigns the Codemagic build number, Codemagic applies an **App Store** provisioning profile and Apple Distribution certificate, produces a signed IPA and uploads it to App Store Connect.
+- XcodeGen creates the project; the Codemagic script assigns a numeric build number, applies the **App Store** provisioning profile and Apple Distribution certificate, archives the IPA and uploads it to App Store Connect.
 - No private keys, provisioning profiles, or passwords are committed.
 - In Codemagic → Code signing identities, confirm an existing Apple Distribution certificate with private key and an App Store provisioning profile matching `com.airsoto.VetECGAnalyzer`. If missing, fetch or create the profile for this App ID; avoid generating another distribution certificate when the account already has three.
 - Choose `ios-testflight` on branch `main`, then manually click **Start new build**. Creating YAML does not start a build.
 - The upload is configured **not** to automatically submit for external TestFlight beta review or public App Store review; configure internal testers in App Store Connect after Apple has processed the upload.
-- Before a distributable release, supply the final production 1024×1024 App Store icon and verify store metadata, camera permissions, privacy declarations and actual clinical capabilities.
+- A 1024×1024 App Store icon is committed in the asset catalog; before release verify its final artwork, store metadata, camera permissions, privacy declarations and actual clinical capabilities.
 - A green simulator workflow does not validate real-device camera behavior, code signing, or clinical signal analysis.
+
+## Offline iPhone editor — integration status (24 Dec 2026)
+
+The iPhone home screen is `ECGWebRootView()`. The full guided manual ECG annotation editor v9 is bundled in `VetECGAnalyzer/ECGWebUI.html` and displayed through `WKWebView.loadFileURL`; it is **not** fetched from a website. XcodeGen explicitly copies the HTML resource into the app. The earlier experimental `ContentView` remains in the source tree for reference but is not the launch screen.
+
+- **Guided editing:** image import, horizontal 5 mm calibration, enlarged complex selection, editable P/QRS/T/VPC templates, saved template duplication, ST and axis reference calculations and manual rhythm notes. These are *manual/experimental measurement aids*, not validated automated diagnoses.
+- **Language:** English by default. The HTML EN/ES switch is persisted on-device and synchronizes labels for the native Photos/Camera controls.
+- **iPhone input:** the native Photos picker and camera pass a normalized ECG photo to the web editor. The image is capped at 5000 pixels on its longest side to bound memory without unnecessarily losing grid detail.
+- **Local history/favorites:** a native `ECGStudyArchive` stores individual JSON study snapshots and a metadata index in the app's Application Support directory. No developer server or automatic upload. The app deliberately excludes that folder from automatic device backups, so users must manually export important cases.
+- **Exports:** annotated PNG, measurements JSON and report PDF are shared with the native iOS share sheet on an explicit user action.
+- **Menu:** the three-bar menu in the editor provides History, Favorites and an ECG Theory placeholder; the theory material is not yet populated.
+- **Icon:** 1024×1024 `Vet ECG` icon with enlarged text is in `Assets.xcassets/AppIcon.appiconset/AppIcon.png`.
+- **CI:** simulator and TestFlight workflows verify the offline HTML source; the signed IPA is checked for its embedded `ECGWebUI.html` resource.
+- **Next validation:** run Codemagic `ios-simulator`, then `ios-testflight`, and test gallery/camera permissions, single and multi-lead touch editing, local save/restore/favorite/delete and the iOS PDF share sheet on a real iPhone. No iOS build or clinical accuracy validation has been claimed for this integration yet.
