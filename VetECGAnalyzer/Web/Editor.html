@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VetECG Analyzer · Guided ECG editor v9</title><style>
+:root{color-scheme:dark;--bg:#0b1525;--panel:#132339;--panel2:#1a2e47;--line:#31435f;--text:#eaf3ff;--muted:#a9bdd1;--cyan:#5be6df;--gold:#ffcc7b;--red:#fa8696;--green:#91e7b6;--blue:#8dc5ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.48 system-ui,-apple-system,Segoe UI,sans-serif}header{padding:18px 22px;background:#102038;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header h1{margin:0;font-size:23px}header h1 span{color:var(--cyan)}header p{margin:3px 0;color:var(--muted);font-size:12px}.tag{border:1px solid #22757c;background:#133e48;color:#93fff5;border-radius:20px;padding:5px 11px;font-size:11px}.wrap{max-width:1520px;margin:auto;padding:16px;display:grid;grid-template-columns:295px minmax(0,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.card h2{margin:0 0 11px;font-size:16px}.card h3{margin:18px 0 8px;font-size:13px;color:var(--cyan)}.step{display:flex;gap:10px;align-items:center;padding:11px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#14253b;transition:.15s}.step .num{border-radius:50%;height:28px;width:28px;display:grid;place-items:center;flex:none;background:#293f5d;color:#eef;font-weight:800}.step.active{border-color:var(--cyan);background:#173942}.step.done .num{background:#23694f}.step.active .num{background:#1d888b}.step b{display:block;font-size:12px}.step small{display:block;color:var(--muted);font-size:11px}.help{padding:11px;background:#10353e;border:1px solid #22757c;border-radius:10px;margin:12px 0;font-size:12px;color:#d9fffa}.field{display:grid;gap:5px;margin:10px 0}.field label{color:var(--muted);font-size:12px}button,input,select,textarea{font:inherit}button{background:#223a55;color:var(--text);border:1px solid #45617c;padding:9px 12px;border-radius:9px;cursor:pointer;min-height:38px}button:hover{border-color:var(--cyan)}button.primary{background:#126e73;border-color:#24a8a8;font-weight:700}button:disabled{opacity:.42;cursor:not-allowed}button.active{background:#15666c;border-color:var(--cyan)}select,input[type=number],textarea{border-radius:8px;background:#0b192b;border:1px solid #425877;padding:9px;color:var(--text);width:100%}input[type=file]{width:100%;font-size:12px;max-width:100%}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.line>*{flex:1}.line button{flex:initial}.hint{font-size:11px;color:var(--muted)}.danger{color:#ffd39d}.metric{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #263d55;padding:6px 0;font-size:12px}.metric b{font-variant-numeric:tabular-nums}.viewer{height:min(64vh,660px);min-height:340px;background:#061322;overflow:auto;position:relative;border:1px solid var(--line);border-radius:12px;touch-action:pan-x pan-y}.stage{position:relative;line-height:0;transform-origin:top left;user-select:none}.stage img{display:block;width:100%;height:100%;pointer-events:none}.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.stage svg.interact{touch-action:none}.zoom{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:10px 0}.zoom button{padding:7px 12px}.status{background:#102f3a;border:1px solid #2e7c84;padding:10px 12px;border-radius:10px;margin:10px 0;color:#d5fff9;font-size:12px}.tags{display:flex;gap:6px;flex-wrap:wrap}.pill{border-radius:18px;border:1px solid var(--line);padding:4px 9px;color:#b5cfe3;font-size:11px}.marked{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#192d46;border:1px solid #36506b;border-radius:8px;margin:5px 0;padding:7px 9px}.marked button{font-size:11px;min-height:30px;padding:5px}.report{display:grid;grid-template-columns:1fr 1fr;gap:9px}.report button{width:100%}.report button:last-child{grid-column:span 2}.footer{font-size:11px;color:#809db5;text-align:center;padding:10px 20px 24px}.overlay{position:fixed;inset:0;background:#030916e9;z-index:100;display:none;align-items:center;justify-content:center;padding:12px}.overlay.show{display:flex}.modal{width:min(1300px,100%);height:min(92vh,950px);display:flex;flex-direction:column;background:#102138;border:1px solid #44657e;border-radius:16px;overflow:hidden}.modalHead{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}.modalHead h2{font-size:16px;margin:0}.modalbody{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;padding:12px;overflow:auto;min-height:0;flex:1}.editSurface{position:relative;background:#faf5eb;border:1px solid #647085;border-radius:12px;overflow:hidden;min-height:390px;display:flex;align-items:center;justify-content:center}.editSurface canvas{display:block;width:100%;height:auto;max-height:70vh;touch-action:none;cursor:crosshair}.editorSide{overflow:auto}.choice{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:9px;margin:6px 0;min-height:68px}.choice svg{width:108px;min-width:108px;height:44px;background:#f6fafc;border:1px solid #708a9c;border-radius:7px}.choice b{font-size:12px}.choice small{color:var(--muted);display:block;font-size:10px}.choice.selected{border-color:var(--cyan);background:#15444a}.editGuide{font-size:12px;background:#183c46;border:1px solid #236f78;border-radius:9px;padding:10px;margin-bottom:10px}.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;margin:10px 0}.legend span{padding:4px 7px;border-radius:7px;background:#26344a}.modalFoot{border-top:1px solid var(--line);padding:11px 15px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.modalFoot button.primary{font-size:14px}.sub{color:var(--muted);font-size:11px}.name{font-weight:750;color:#c6fff7}.table{width:100%;border-collapse:collapse;font-size:12px}.table td{padding:5px 3px;border-bottom:1px solid var(--line)}.table td:last-child{text-align:right;font-weight:650}.note{font-size:11px;color:#ffd3a0}.controls{margin-top:8px}.controls label{font-size:11px;color:#afcde3;display:flex;justify-content:space-between}.controls input{width:100%;accent-color:var(--cyan)}.controls .ctrl{margin:9px 0}.divider{height:1px;background:var(--line);margin:14px 0}@media(max-width:850px){.wrap{display:flex;flex-direction:column;padding:8px}.modalbody{grid-template-columns:1fr}.editorSide{overflow:visible}.editSurface{min-height:265px}header{padding:12px}.overlay{padding:4px}.modal{height:98vh}.modalHead{padding:8px}.choice{width:calc(50% - 5px);display:inline-flex;vertical-align:top}.choice svg{width:64px;min-width:64px}.modalFoot{padding:8px}.viewer{height:50vh;min-height:300px}}
+
+.multi-panel{margin:14px 0;padding:12px;border:1px solid #34718a;border-radius:12px;background:#102b40}.multi-panel h3{margin:0 0 7px!important;color:#79e7ed}.multi-panel .subtle{font-size:11px;color:#b1c8d8}.axis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.axis-grid label{display:block;color:#a8cede;font-size:11px}.axis-grid input{width:100%;margin-top:5px}.axis-table{width:100%;border-collapse:collapse;font-size:12px}.axis-table th,.axis-table td{border-bottom:1px solid #2e4963;padding:6px 4px;text-align:left}.axis-table th{color:#8ce4df}.criteria{background:#172d45;padding:8px 10px;margin:6px 0;border-radius:8px;border-left:3px solid #568c9e;font-size:12px}.criteria.warning{border-color:#f8bc65}.axis-highlight{font-size:22px;font-weight:800;color:#8ef7e9}.axis-block{margin-top:10px;padding:10px;background:#0d1b2c;border:1px solid #35516b;border-radius:9px}
+.ref-out{background:#562c3d;color:#ffe9ed}.ref-review{background:#484025;color:#fff4d1}.table th{font-size:11px;text-align:left;color:#b1d1e4;padding:7px 4px}.table td{vertical-align:top}.table th:last-child{text-align:right}#metrics .table{margin-top:7px}#metrics .table:first-of-type{margin-bottom:15px}#metrics .table td:nth-child(3){font-size:10px;color:#b8cbdc}#metrics .table td:last-child{white-space:normal}.step{padding:7px 9px;margin-bottom:5px}.step small{font-size:10px}.step .num{height:24px;width:24px}#stepHelp{position:sticky;top:3px;z-index:5}#overview [data-edit-id]{pointer-events:all}#overview [data-edit-id] rect{pointer-events:all}
+/* iPhone: larger touch targets, slimmer tracing elements, compact navigation */
+body{font-size:14px}button{touch-action:manipulation}.card{border-radius:15px}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}.hamburger{font-size:24px;line-height:1;width:44px;height:44px;background:#1a3b55;border:1px solid #5b8699;display:grid;place-items:center;padding:0;border-radius:12px}.hamburger:focus-visible{outline:2px solid #73e5df}
+.drawer-backdrop{position:fixed;inset:0;background:#030913bd;z-index:199;display:none}.drawer-backdrop.open{display:block}.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);background:#102238;z-index:200;transform:translateX(110%);transition:transform .23s ease;overflow-y:auto;box-shadow:-16px 0 42px #0009;padding:18px;border-left:1px solid #3c6174}.drawer.open{transform:translateX(0)}.drawer h2{margin:0 0 12px}.drawer-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0}.drawer-tabs button{font-size:12px;padding:8px 4px}.drawer-tabs button.active{background:#197279}.archive-item{margin:8px 0;padding:10px;border:1px solid #36566a;border-radius:10px;display:grid;gap:5px;background:#192d43}.archive-item small{font-size:10px;color:#a6c4d9}.archive-item .line button{padding:5px 8px;min-height:33px}.drawer-section[hidden]{display:none}.import-native{display:none;align-items:center;gap:8px;margin:8px 0}.import-native button{flex:1;background:#1a5661}.status{border-color:#278a91}.choice.selected{border-color:#50dbd5} .editSurface canvas{touch-action:none}
+@media(max-width:850px){.import-native.native{display:flex}header{gap:4px}header h1{font-size:20px}header p{font-size:11px}.wrap{padding:5px}.card{padding:12px}.zoom{position:sticky;top:0;z-index:5;background:#132339d9;padding:5px;border-radius:9px}.modalbody{padding:5px}.editSurface{min-height:300px}}
+</style></head>
+<body><header><div><h1>Vet<span>ECG</span> Analyzer <small style="font-size:12px;color:#ffcc7b">· Guided ECG editor v9</small></h1><p>Calibración → recuadre de latido → ajuste sobre el trazado ampliado → reutilización de plantillas</p></div><div class="top-actions"><button id="languageSwitch" title="Switch language">ES</button><button id="menuToggle" class="hamburger" aria-label="Open menu">☰</button></div></header>
+<div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="drawer" id="appDrawer" aria-label="App options">
+<div class="line"><h2 id="drawerTitle" style="flex:1">Options</h2><button id="drawerClose" aria-label="Close menu">✕</button></div>
+<div class="drawer-tabs"><button id="tabHistory" class="active" data-tab="history">History</button><button id="tabFavorites" data-tab="favorites">Favorites</button><button id="tabTheory" data-tab="theory">ECG theory</button></div>
+<section id="sectionHistory" class="drawer-section"><p class="hint" id="localHelp">Studies are stored only on this device.</p><div class="line"><button id="saveStudy">Save current ECG</button><button id="favoriteStudy">☆ Favorite</button></div><div id="historyList"></div></section>
+<section id="sectionFavorites" class="drawer-section" hidden><div id="favoritesList"></div></section>
+<section id="sectionTheory" class="drawer-section" hidden><h3>Veterinary ECG theory</h3><p class="hint">Reference content will be added to this section. No external documents are downloaded.</p><p class="hint">ECG paper calibration: 25 or 50 mm/s; gain: 5, 10 or 20 mm/mV. This local editor is intended for veterinary use and requires clinician review.</p></section>
+</aside>
+<div class="wrap">
+<aside class="card"><h2>Proceso de trabajo</h2><div id="steps"></div><div id="stepHelp" class="help">1. Importa una fotografía de ECG para empezar.</div>
+<div class="import-native" id="nativeImport"><button id="nativePhotos">📷 Photos</button><button id="nativeCamera">📸 Camera</button></div><div class="field"><label>Imagen del ECG</label><input id="file" type="file" accept="image/*"><button id="demo">Cargar ECG de ejemplo</button></div>
+<h3>Calibración de 5 mm</h3><p class="hint">Al cargar el ECG, toca directamente dos líneas verticales de la cuadrícula separadas 5 mm. Después recuadra un complejo sin pulsar otro botón.</p><div class="line"><button id="calibrate" disabled>Volver a calibrar</button><button id="resetCal" disabled>Borrar calibración</button></div>
+<div class="metric"><span>5 mm horizontales</span><b id="calInfo">Pendiente</b></div><div class="field"><label>Velocidad del papel</label><select id="speed"><option value="50">50 mm/s</option><option value="25">25 mm/s</option></select></div><div class="field"><label>Sensibilidad</label><select id="gain"><option value="10">10 mm/mV</option><option value="5">5 mm/mV</option><option value="20">20 mm/mV</option></select></div><p class="note">Una única referencia horizontal de 5 mm. Se supone que la retícula es cuadrada y la imagen carece de distorsión para calcular voltaje.</p>
+<h3>Derivaciones de la imagen</h3>
+<div class="field"><label for="leadMode">Contenido del ECG</label><select id="leadMode"><option value="single">Una derivación</option><option value="three">I, II y III juntas</option><option value="six">Seis derivaciones frontales</option></select></div>
+<div class="field"><label for="species">Especie</label><select id="species"><option value="dog">Perro</option><option value="cat">Gato</option></select></div><div class="field" id="dogSizeField"><label for="dogSize">Tipo de perro (para límites de referencia)</label><select id="dogSize"><option value="large">Adulto / raza grande</option><option value="small">Adulto / raza pequeña</option><option value="puppy">Cachorro</option></select></div>
+<p class="hint" id="leadHelp">Selecciona la derivación de la imagen que vas a delimitar.</p>
+<h3>Selección de complejos</h3><p class="hint">Al colocar los dos cursores de 5 mm, dibuja un recuadro directamente alrededor del primer latido. Puedes volver a dibujar otro recuadro cuando quieras.</p><button class="primary" id="boxBtn" disabled>+ Dibujar otro recuadro</button>
+<div class="field"><label>Derivación para nuevas marcas</label><select id="lead"><option>I</option><option selected>II</option><option>III</option><option>aVR</option><option>aVL</option><option>aVF</option></select></div>
+<h3>Plantilla confirmada</h3><p class="hint" id="templateHint">Primero ajusta un complejo ampliado y confirma su forma.</p><div class="line"><button id="reuse" class="primary" disabled>＋ Insert another P–QRS–T</button><button id="newType" disabled>Elegir otro tipo</button></div>
+<div class="divider"></div><div class="report"><button id="png">Guardar PNG</button><button id="json">Exportar JSON</button><button id="pdf" class="primary">Guardar PDF</button></div>
+</aside>
+<main class="card"><h2>ECG original y marcas</h2><div class="zoom"><button id="minus">−</button><span class="pill" id="zoomText">100 %</span><button id="plus">＋</button><button id="fit">Ajustar</button><span class="pill" id="count">0 complejos</span></div>
+<div class="status" id="status">Importa un ECG o utiliza la imagen de ejemplo.</div>
+<div id="viewer" class="viewer"><div id="stage" class="stage" style="display:none"><img id="original" alt="ECG original"><svg id="overview" xmlns="http://www.w3.org/2000/svg"></svg></div></div><p class="hint">Puedes ampliar, arrastrar recuadros para seleccionar latidos y tocar una marca ya creada para reajustarla.</p>
+<h3>Complejos colocados</h3><div id="items"><p class="hint">Todavía no hay marcas.</p></div><h3>Mediciones resumidas</h3><div id="metrics" class="card" style="background:#0e1e32;padding:12px"></div>
+<section id="axisPanel" class="multi-panel" hidden>
+<h3>📐 Eje eléctrico medio y conducción intraventricular</h3>
+<p class="subtle">Se usa II para tiempos y frecuencia. Para el eje, ajusta un QRS de cada derivación disponible. Las amplitudes netas se obtienen de las plantillas marcadas o puedes introducirlas manualmente.</p>
+<div id="leadProgress" class="axis-block"></div>
+<div id="axisInputs" class="axis-grid"></div>
+<div class="line" style="margin-top:9px"><button id="axisReset">Usar amplitudes de las marcas</button></div>
+<div id="axisResult" class="axis-block"></div>
+<div id="blockResult" class="axis-block"></div>
+<p class="note">Evaluación orientativa de criterios electrocardiográficos; requiere confirmación veterinaria. Una fotografía puede contener derivaciones no simultáneas y las plantillas no sustituyen la medida real de deflexiones.</p>
+</section>
+<div class="field"><label>Ritmo e interpretación clínica (introducción manual)</label><textarea id="notes" rows="3" placeholder="Ej.: Ritmo sinusal con complejos ventriculares prematuros…"></textarea></div><p class="note">Las categorías de CPV son etiquetas seleccionadas por el usuario. Su morfología depende de la derivación y no determina por sí sola el origen anatómico.</p>
+</main></div>
+<div id="editor" class="overlay" role="dialog" aria-modal="true"><div class="modal"><div class="modalHead"><h2>Editor ampliado · <span id="editingType" class="name">P–QRS–T</span></h2><button id="close">Cerrar</button></div><div class="modalbody"><section><div class="editGuide" id="editGuide">Selecciona la forma a la derecha. Arrastra «Mover» hasta el inicio del latido y ajusta cada círculo: P (verde), QRS/CPV (ámbar), T (azul). Q inicial y S final pueden moverse también verticalmente. Escoge R, qR o Rs a la derecha; los extremos se conectan con las ondas vecinas.</div><div class="editSurface"><canvas id="detail" width="1100" height="600"></canvas></div><div class="legend"><span style="color:#38b879">● P</span><span style="color:#cc8000">● QRS / CVP</span><span style="color:#358ade">● T</span><span style="color:#b375ed">● ST respecto a línea isoeléctrica</span><span>◆ mover todo</span><span>Arrastrar extremo = cambiar duración</span></div><div id="editMetrics" class="tags"></div><div id="qrsMorphology" class="field" style="display:none"><label for="qrsMode">Morfología QRS</label><select id="qrsMode"><option value="R">R (sin q ni S)</option><option value="qR">qR (q negativa y R positiva)</option><option value="Rs">Rs (R positiva y s negativa)</option></select><p class="hint">Los círculos Q y S pueden estar por encima o por debajo de la línea isoeléctrica. Arrástralos sobre el ECG original.</p></div><div class="controls" id="fineControls"></div></section><aside class="editorSide"><h3 style="margin-top:0">Selecciona la forma</h3><div id="choices"></div><p class="note">Las formas CVP derecho/izquierdo son esquemas orientativos basados en la referencia aportada, no patrones diagnósticos universales.</p><button id="resetShape">Restablecer forma elegida</button><p class="hint">Después de adaptarla al complejo real, confirma. Su geometría se guardará para reutilizarla en el resto del ECG.</p></aside></div><div class="modalFoot"><span class="sub" id="editorFooter">Ajuste manual visual · tiempos en segundos</span><div class="line"><button id="delete">Eliminar marca</button><button id="confirm" class="primary">✓ Confirmar este complejo y guardar plantilla</button></div></div></div></div>
+<footer class="footer">VetECG Analyzer · prototipo de medición manual para evaluación técnica · No se realizan diagnósticos automáticos.</footer>
+<script>
+'use strict';
+(() => {
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const types={qrs:{name:'Solo QRS',color:'#f59f57',subtitle:'QRS aislado para otras derivaciones'},pqrst:{name:'P–QRS–T',color:'#16b9b0',subtitle:'P + QRS + T'},qrst:{name:'QRS–T',color:'#e4ad43',subtitle:'Sin onda P'},pvcR:{name:'CPV derecho',color:'#aa69d8',subtitle:'R dominante seguido de S profunda'},pvcL:{name:'CPV izquierdo',color:'#dc6a92',subtitle:'QS dominante y recuperación positiva'},p:{name:'Onda P',color:'#3ba86c',subtitle:'Actividad auricular aislada'}};
+// Duraciones internas en segundos, valores iniciales de dibujo. No implican normalidad clínica.
+const defaults={qrs:{pW:0,pA:0,gap:0,qW:.075,qA:1,st:0,tW:0,tA:0,flip:1},pqrst:{pW:.075,pA:.18,gap:.075,qW:.075,qA:1.0,st:.065,tW:.15,tA:.32,flip:1},qrst:{pW:0,pA:0,gap:0,qW:.088,qA:1.0,st:.075,tW:.16,tA:.28,flip:1},pvcR:{pW:0,pA:0,gap:0,qW:.17,qA:1.55,st:.035,tW:.18,tA:-.55,flip:1},pvcL:{pW:0,pA:0,gap:0,qW:.17,qA:1.55,st:.035,tW:.18,tA:.55,flip:-1},p:{pW:.085,pA:.2,gap:0,qW:0,qA:0,st:0,tW:0,tA:0,flip:1}};
+// Mantener la geometría libre de los extremos del QRS en mV y la morfología seleccionada.
+for(const k of Object.keys(defaults))Object.assign(defaults[k],{qStartV:0,qEndV:0,stV:0,qDip:.22,sDepth:.28,qMode:'qR'});
+defaults.qrst.qMode='Rs';defaults.qrs.qMode='qR';
+let bank=structuredClone(defaults);
+const state={image:null,imgUrl:null,width:0,height:0,scale:1,zoom:1,cal:[],mode:'none',first:null,selection:null,marks:[],next:1,selected:null,active:null,baseline:null,edit:null,editDrag:null,ready:false};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const f=(n,d=2)=>Number.isFinite(n)?Number(n).toFixed(d):'—';
+const spanPx=()=>state.cal.length===2?Math.abs(state.cal[1]-state.cal[0]):null;
+const calibrated=()=>spanPx()!==null&&spanPx()>3;
+const pxSec=()=>calibrated()?spanPx()*Number($('speed').value)/5:null;
+const pxMv=()=>calibrated()?spanPx()*Number($('gain').value)/5:null;
+const valid=()=>!!state.image;
+const time=sec=>`${f(sec,3)} s`;
+const leadsForMode=()=>$('leadMode').value==='three'?['I','II','III']:$('leadMode').value==='six'?['I','II','III','aVR','aVL','aVF']:[$('lead').value];
+const multi=()=>$('leadMode').value!=='single';
+const rateLead=()=>multi()?'II':$('lead').value;
+const axisManual={};
+function modeChanged(){const old=$('lead').value,arr=leadsForMode();$('lead').replaceChildren();for(const lead of ($('leadMode').value==='single'?['I','II','III','aVR','aVL','aVF']:arr)){const option=document.createElement('option');option.value=lead;option.textContent=lead;$('lead').append(option)}$('lead').value=multi()?'II':arr.includes(old)?old:'II';$('axisPanel').hidden=!multi();$('leadHelp').textContent=multi()?'Para marcar otras derivaciones, elige I, III, etc. Los cálculos de FC e intervalos usarán exclusivamente II.':'Selecciona la derivación que aparece en tu ECG.';refresh()}
+$('leadMode').onchange=modeChanged;
+$('species').onchange=()=>{updateDogSize();refresh()};$('dogSize').onchange=refresh;
+function updateDogSize(){$('dogSizeField').style.display=$('species').value==='dog'?'grid':'none';}
+$('axisReset').onclick=()=>{Object.keys(axisManual).forEach(k=>delete axisManual[k]);renderMetrics()};
+function stepNo(){if(!valid())return 0;if(!calibrated())return 1;if(!state.marks.length)return 2;if(!state.ready)return 3;return 4}
+function refreshSteps(){const names=[['Imagen','Carga un ECG'],['Calibración','Marca 5 mm horizontales'],['Recuadre','Arrastra para recuadrar un latido'],['Acoplamiento','Ajusta P, QRS y T ampliados'],['Reutilizar','Coloca el resto de complejos']];const n=stepNo();$('steps').replaceChildren();names.forEach(([a,b],i)=>{const div=document.createElement('div');div.className='step '+(i<n?'done':i===n?'active':'');div.innerHTML=`<div class="num">${i<n?'✓':i+1}</div><div><b>${a}</b><small>${b}</small></div>`;$('steps').append(div)});$('stepHelp').textContent=[
+'1. Importa un ECG o carga el ejemplo.',
+'2. Amplía y marca dos líneas de la cuadrícula separadas 5 mm horizontalmente.',
+'3. Arrastra directamente un recuadro alrededor del latido (sin pulsar otro botón).',
+'4. En la vista ampliada, elige P–QRS–T, QRS–T, CPV u onda P y ajusta cada punto sobre el ECG original.',
+'5. Pulsa «Insertar otro igual», toca otro latido y arrastra el complejo libremente. Solo abre los puntos al pulsar Editar.'
+][n];$('calibrate').disabled=!valid();$('resetCal').disabled=!valid();$('boxBtn').disabled=!calibrated();$('reuse').disabled=!state.ready;$('reuse').textContent=state.ready?'＋ '+(window.VetLang==='es'?'Insertar otro ':'Insert another ')+types[state.ready].name:'＋ Insert another complex';$('newType').disabled=!calibrated();$('templateHint').textContent=state.ready?'Plantilla confirmada: '+types[state.ready].name+'. Arrastra las copias sin editar sus puntos; usa Editar únicamente cuando lo necesites.':'Confirma una plantilla ampliada para reutilizar su forma.';}
+function status(s){$('status').textContent=s;}
+function imageLoaded(img,url){if(state.imgUrl?.startsWith('blob:'))URL.revokeObjectURL(state.imgUrl);state.image=img;state.imgUrl=url;state.width=img.naturalWidth;state.height=img.naturalHeight;state.cal=[];state.mode='none';state.marks=[];state.selected=null;state.active=null;state.ready=false;state.first=null;$('original').src=url;$('stage').style.display='block';$('overview').setAttribute('viewBox',`0 0 ${state.width} ${state.height}`);fit();refresh();state.mode='cal';status('1/3 · Toca dos líneas verticales de la cuadrícula separadas 5 mm; no hace falta pulsar ningún botón.');}
+$('file').onchange=e=>{studyId=(crypto.randomUUID?crypto.randomUUID():'ecg'+Date.now());favorite=false;const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>imageLoaded(img,url);img.onerror=()=>alert('No se pudo leer la imagen.');img.src=url};
+function demo(){const cv=document.createElement('canvas');cv.width=1600;cv.height=600;const c=cv.getContext('2d');c.fillStyle='#fffcf6';c.fillRect(0,0,1600,600);for(const n of [10,50]){c.beginPath();c.strokeStyle=n===10?'#f0d9df':'#eab3bf';c.lineWidth=n===10?.7:1.2;for(let x=0;x<1600;x+=n){c.moveTo(x,0);c.lineTo(x,600)}for(let y=0;y<600;y+=n){c.moveTo(0,y);c.lineTo(1600,y)}c.stroke()}c.beginPath();c.strokeStyle='#263a45';c.lineWidth=3.0;for(let x=0;x<1600;x++){let y=310;for(let base=180;base<1600;base+=340){const d=x-base;y-=16*Math.exp(-Math.pow((d+80)/20,2));y+=10*Math.exp(-Math.pow((d+9)/5,2));y-=108*Math.exp(-Math.pow(d/4,2));y+=42*Math.exp(-Math.pow((d-11)/6,2));y-=35*Math.exp(-Math.pow((d-100)/35,2))}if(x===0)c.moveTo(x,y);else c.lineTo(x,y)}c.stroke();const img=new Image();img.onload=()=>imageLoaded(img,img.src);img.src=cv.toDataURL('image/png')}
+$('demo').onclick=demo;
+function fit(){if(!valid())return;state.scale=Math.min(1.1,Math.max(260,$('viewer').clientWidth-22)/state.width);state.zoom=1;applyZoom()}
+function applyZoom(){if(!valid())return;const z=state.scale*state.zoom;$('stage').style.width=`${state.width*z}px`;$('stage').style.height=`${state.height*z}px`;$('zoomText').textContent=Math.round(state.zoom*100)+' %'}
+$('fit').onclick=fit;$('plus').onclick=()=>{state.zoom=clamp(state.zoom*1.35,.35,12);applyZoom()};$('minus').onclick=()=>{state.zoom=clamp(state.zoom/1.35,.35,12);applyZoom()};
+function pt(ev){const svg=$('overview');const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const m=svg.getScreenCTM();if(!m)return null;const q=p.matrixTransform(m.inverse());return{x:clamp(q.x,0,state.width),y:clamp(q.y,0,state.height)}}
+function svg(tag,attrs={},parent){const s=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))s.setAttribute(k,String(v));if(parent)parent.append(s);return s}
+$('calibrate').onclick=()=>{state.mode='cal';state.cal=[];status('1/3 · Toca dos líneas separadas 5 mm en horizontal.');refresh()};$('resetCal').onclick=()=>{state.cal=[];state.mode='cal';refresh();status('Calibración borrada. Marca los dos extremos de 5 mm.');};
+$('boxBtn').onclick=()=>{state.mode='box';state.first=null;status('Dibuja un recuadro alrededor del complejo. Al soltar se ampliará automáticamente.');refresh()};
+$('reuse').onclick=()=>{state.mode='place';state.active=state.ready;status('Toca otro latido para colocar una copia de '+types[state.active].name+'.');refresh()};
+$('newType').onclick=()=>{state.mode='box';state.first=null;status('Recuadra otro complejo y elige su tipo en la vista ampliada.');refresh()};
+function normBox(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return{x,y,w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)}}
+function cropBox(mark){const x=mark.x, y=mark.y;return{x:clamp(x-80,0,state.width),y:clamp(y-150,0,state.height),w:Math.min(450,state.width-clamp(x-80,0,state.width)),h:Math.min(300,state.height-clamp(y-150,0,state.height))}}
+function makeMark(box,type,existing){const p=structuredClone(bank[type]);const px=pxSec()||1;return{ id:existing?.id??state.next++,type,lead:existing?.lead??$('lead').value,box:{...box},x:existing?.x??box.x+box.w*.08,y:existing?.y??box.y+box.h*.55,p,confirmed:false}}
+function showEditor(mark){state.edit=mark;state.selected=mark.id;state.mode='none';$('editor').classList.add('show');$('editingType').textContent=types[mark.type].name;showEditorChoices();drawFineControls();drawEditor();refresh();}
+function addBox(box){if(box.w<18||box.h<18){status('El recuadro es demasiado pequeño. Vuelve a seleccionarlo.');return}const mark=makeMark(box,(multi()&&$('lead').value!=='II')?'qrs':(state.ready||'pqrst'));state.marks.push(mark);showEditor(mark)}
+function pointOnPath(mark,which){const p=mark.p,ps=pxSec()||1,pv=pxMv()||1,qs=p.pW+p.gap,ts=qs+p.qW+p.st;let x=0,y=0;
+ if(which==='base')return{x:mark.x,y:mark.y};
+ if(which==='pPeak'){x=p.pW*.47;y=p.pA}if(which==='pEnd')x=p.pW;
+ if(which==='qStart'){x=qs;y=p.qStartV||0;}
+ if(which==='qPeak'){x=qs+p.qW*(mark.type.startsWith('pvc')?.35:.44);y=p.qA*(mark.type==='pvcL'?-1.15:mark.type==='pvcR'?1.12:p.flip)}
+ if(which==='qEnd'){x=qs+p.qW;y=p.qEndV||0;}
+ if(which==='stLevel'){x=qs+p.qW+p.st*.5;y=p.stV||0;}
+ if(which==='tStart'){x=ts;y=p.stV||0;}
+ if(which==='tPeak'){x=ts+p.tW*.52;y=p.tA}
+ if(which==='tEnd')x=ts+p.tW;
+ return{x:mark.x+x*ps,y:mark.y-y*pv};}
+function hasP(mark){return mark.type==='pqrst'||mark.type==='p'}
+function hasQ(mark){return mark.type!=='p'}
+function hasT(mark){return mark.type!=='p'&&mark.type!=='qrs'}
+function allHandles(mark){const a=[{key:'base',label:'Mover',color:'#137784'}];if(hasP(mark))a.push({key:'pPeak',label:'P',color:'#168f54'},{key:'pEnd',label:'P fin',color:'#168f54'});if(hasQ(mark))a.push({key:'qStart',label:'Q inicio ↕',color:'#d38f05'},{key:'qPeak',label:'R ↑',color:'#d38f05'},{key:'qEnd',label:'S final ↕',color:'#d38f05'});if(hasT(mark))a.push({key:'stLevel',label:'ST ↕',color:'#9b52db'},{key:'tStart',label:'T ini',color:'#247bd0'},{key:'tPeak',label:'T',color:'#247bd0'},{key:'tEnd',label:'T fin',color:'#247bd0'});return a}
+function waveSegments(mark){const p=mark.p,q=p.pW+p.gap,t=q+p.qW+p.st;const parts=[];
+ if(hasP(mark)){parts.push({kind:'P',start:0,end:p.pW,color:'#178c50',peak:p.pA});}
+ if(hasQ(mark)){parts.push({kind:mark.type.startsWith('pvc')?'CPV':'QRS',start:q,end:q+p.qW,color:types[mark.type].color,peak:p.qA});if(hasT(mark))parts.push({kind:'T',start:t,end:t+p.tW,color:'#277ec1',peak:p.tA});}
+ return parts;
+}
+function waveformPoints(mark){
+ const p=mark.p,q=p.pW+p.gap,t=q+p.qW+p.st;const a=[[0,0]];
+ if(hasP(mark))a.push([p.pW*.12,0],[p.pW*.37,p.pA*.90],[p.pW*.55,p.pA],[p.pW*.78,p.pA*.42],[p.pW,0]);
+ if(hasQ(mark)){
+  // El comienzo de Q puede no ser isoeléctrico. Se conecta con la onda precedente.
+  const startLevel=p.qStartV||0,endLevel=p.qEndV||0;
+  if(hasP(mark))a.push([q, startLevel]);
+  const mode=p.qMode||'qR';
+  if(mark.type==='pvcR'){
+   a.push([q,startLevel],[q+p.qW*.12,.09*p.qA],[q+p.qW*.34,1.12*p.qA],[q+p.qW*.49,.3*p.qA],[q+p.qW*.68,-.95*p.qA],[q+p.qW*.86,-.52*p.qA],[q+p.qW,endLevel]);
+  }else if(mark.type==='pvcL'){
+   a.push([q,startLevel],[q+p.qW*.13,-.06*p.qA],[q+p.qW*.36,-1.15*p.qA],[q+p.qW*.58,-.35*p.qA],[q+p.qW*.76,.78*p.qA],[q+p.qW*.91,.15*p.qA],[q+p.qW,endLevel]);
+  }else if(mode==='R'){
+   a.push([q,startLevel],[q+p.qW*.28,p.qA*p.flip*.14],[q+p.qW*.47,p.qA*p.flip],[q+p.qW*.64,p.qA*p.flip*.35],[q+p.qW,endLevel]);
+  }else if(mode==='qR'){
+   a.push([q,startLevel],[q+p.qW*.17,-(p.qDip||.22)*p.qA],[q+p.qW*.42,p.qA*p.flip],[q+p.qW*.57,p.qA*p.flip*.65],[q+p.qW,endLevel]);
+  }else{
+   a.push([q,startLevel],[q+p.qW*.37,p.qA*p.flip],[q+p.qW*.53,p.qA*p.flip*.72],[q+p.qW*.72,-(p.sDepth||.28)*p.qA],[q+p.qW,endLevel]);
+  }
+  // Se conecta el final de S con el inicio de T, aunque ambos niveles difieran.
+  if(hasT(mark)){const st=p.stV||0;if(t>q+p.qW){a.push([q+p.qW+p.st*.18,st],[t,st]);}a.push([t+p.tW*.22,st*.7+.28*p.tA],[t+p.tW*.49,p.tA],[t+p.tW*.74,.61*p.tA],[t+p.tW,0]);}
+ }
+ return a;
+}
+function drawCurve(ctx,mark,toScreen,opacity=1){const points=waveformPoints(mark);if(!points.length)return;ctx.save();ctx.globalAlpha=opacity;ctx.lineWidth=3;ctx.strokeStyle=types[mark.type].color;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();const vals=points.map(([t,v])=>toScreen(mark.x+t*(pxSec()||1),mark.y-v*(pxMv()||1)));ctx.moveTo(vals[0].x,vals[0].y);
+ // Draw QRS/CVP with straight segments (sharp peaks), P and T are smooth.
+ for(let i=1;i<vals.length;i++)ctx.lineTo(vals[i].x,vals[i].y);
+ ctx.stroke();ctx.restore();}
+function repaintOverview(){const root=$('overview');root.replaceChildren();if(!valid())return;const lw=Math.max(1,state.width/1600);
+ if(state.cal[0]!==undefined){state.cal.forEach((v,i)=>{svg('line',{x1:v,x2:v,y1:0,y2:state.height,stroke:i?'#ffc665':'#e74f73','stroke-opacity':'.58','stroke-width':1.45*lw,'stroke-dasharray':`${8*lw},${5*lw}`},root)})}
+ if(state.selection){svg('rect',{x:state.selection.x,y:state.selection.y,width:state.selection.w,height:state.selection.h,fill:'#51e2d9', 'fill-opacity':'.13',stroke:'#28bcc2','stroke-width':1.65*lw,'stroke-opacity':'.6','stroke-dasharray':`${8*lw},${4*lw}`},root)}
+ for(const mark of state.marks){const g=svg('g',{'data-id':mark.id},root);const c=types[mark.type].color;const rect=svg('rect',{x:mark.box.x,y:mark.box.y,width:mark.box.w,height:mark.box.h,fill:c,'fill-opacity':mark.id===state.selected?0.12:0.05,stroke:c,'stroke-width':(mark.id===state.selected?3:2)*lw,'stroke-dasharray':`${7*lw} ${4*lw}`},g);rect.style.cursor='pointer';const text=svg('text',{x:mark.box.x+5*lw,y:Math.max(16*lw,mark.box.y-4*lw),fill:c,'font-size':15*lw,'font-weight':700,'paint-order':'stroke',stroke:'#06101c','stroke-width':2*lw},g);text.textContent=types[mark.type].name+' · '+mark.lead;
+  const points=waveformPoints(mark).map(([time,voltage])=>[mark.x+time*(pxSec()||1),mark.y-voltage*(pxMv()||1)]);
+  svg('path',{d:points.map(([xx,yy],i)=>(i?'L':'M')+f(xx,2)+' '+f(yy,2)).join(' '),fill:'none',stroke:c,'stroke-width':2.1*lw,'stroke-opacity':'.62','stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'},g);
+  // Distinct pencil icon at the upper-right of each marked complex.
+  const iconSize=Math.max(26*lw,Math.min(96,38/Math.max(.15,state.scale*state.zoom))),ix=mark.box.x+mark.box.w-iconSize-3*lw,iy=mark.box.y+3*lw;
+  const editGroup=svg('g',{'data-edit-id':mark.id,role:'button','aria-label':'Editar puntos del complejo '+mark.id,style:'cursor:pointer;pointer-events:all'},g);
+  svg('rect',{x:ix,y:iy,width:iconSize,height:iconSize,rx:5*lw,fill:'#fff',stroke:'#087d88','stroke-width':2*lw},editGroup);
+  const pencil=svg('text',{x:ix+iconSize*.5,y:iy+iconSize*.72,'text-anchor':'middle','font-size':iconSize*.73,fill:'#087d88','font-weight':700,'pointer-events':'none'},editGroup);pencil.textContent='✎';
+  for(const seg of waveSegments(mark)){
+    const center=mark.x+(seg.start+seg.end)*.5*(pxSec()||1);
+    const lbl=svg('text',{x:center,y:mark.y+26*lw,fill:seg.color,'font-size':12*lw,'text-anchor':'middle','font-weight':700,'pointer-events':'none','paint-order':'stroke',stroke:'#fff','stroke-width':2*lw},g);
+    lbl.textContent=seg.kind;
+  }
+ }
+ root.classList.toggle('interact',state.mode==='cal'||state.mode==='box'||state.mode==='place');}
+function refresh(){refreshSteps();repaintOverview();$('calInfo').textContent=calibrated()?f(spanPx(),1)+' px / 5 mm':'Pendiente';$('count').textContent=state.marks.length+' marcas';const div=$('items');div.replaceChildren();if(!state.marks.length){div.innerHTML='<p class="hint">Todavía no hay marcas.</p>'}else for(const mark of state.marks){const v=document.createElement('div');v.className='marked';const label=document.createElement('span');label.textContent='#'+mark.id+' · '+types[mark.type].name+' · '+mark.lead+(mark.confirmed?' ✓':'');const b=document.createElement('button');b.textContent='Editar';b.onclick=()=>showEditor(mark);v.append(label,b);div.append(v)}renderMetrics();}
+let drag=null;
+$('overview').addEventListener('pointerdown',e=>{if(!valid())return;const p=pt(e);if(!p)return;const editIcon=e.target.closest('[data-edit-id]');if(editIcon){e.preventDefault();e.stopPropagation();const item=state.marks.find(m=>m.id===+editIcon.dataset.editId);if(item)showEditor(item);return;}const group=e.target.closest('[data-id]');if(group&&state.mode!=='cal'&&state.mode!=='box'&&state.mode!=='place'){const mark=state.marks.find(m=>m.id===+group.dataset.id);if(mark){e.preventDefault();state.selected=mark.id;drag={kind:'move',mark,start:p,x:mark.x,y:mark.y,box:{...mark.box}};$('overview').setPointerCapture(e.pointerId);repaintOverview();status('Arrastra este complejo a su nueva posición. Para ajustar sus puntos, utiliza Editar en la lista de marcas.');return}}
+ if(state.mode==='cal'){state.cal.push(p.x);if(state.cal.length>=2){state.cal=state.cal.slice(-2);state.mode='box';status('2/3 · Calibración guardada. Arrastra un recuadro sobre un complejo: se ampliará automáticamente.')}else status('Toca la segunda línea de la cuadrícula a 5 mm horizontales.');refresh();return}
+ if(state.mode==='place'){const type=state.active;const p0=bank[type];const ps=pxSec()||1;const w=Math.max(60,(p0.pW+p0.gap+p0.qW+p0.st+p0.tW)*ps+35);const safeW=Math.min(w,state.width),safeH=Math.min(190,state.height);const box={x:clamp(p.x-safeW*.12,0,state.width-safeW),y:clamp(p.y-safeH*.5,0,state.height-safeH),w:safeW,h:safeH};const mark=makeMark(box,type);mark.x=p.x;mark.y=p.y;mark.confirmed=true;state.marks.push(mark);state.selected=mark.id;state.mode='none';refresh();status('Copia insertada. Puedes arrastrarla directamente sobre el ECG. Para modificar su forma utiliza Editar; para otra copia pulsa Insertar otro igual.');return}
+ if(state.mode==='box'){drag={kind:'box',start:p};state.selection={x:p.x,y:p.y,w:0,h:0};$('overview').setPointerCapture(e.pointerId);repaintOverview();return}});
+$('overview').addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);if(!p)return;if(drag.kind==='move'){const dx=clamp(drag.x+(p.x-drag.start.x),0,state.width)-drag.x,dy=clamp(drag.y+(p.y-drag.start.y),0,state.height)-drag.y;drag.mark.x=drag.x+dx;drag.mark.y=drag.y+dy;drag.mark.box.x=clamp(drag.box.x+dx,0,state.width-drag.box.w);drag.mark.box.y=clamp(drag.box.y+dy,0,state.height-drag.box.h);}else state.selection=normBox(drag.start,p);repaintOverview()});
+$('overview').addEventListener('pointerup',e=>{if(!drag)return;const kind=drag.kind,box=state.selection;drag=null;state.selection=null;if(kind==='move'){refresh();status('Complejo colocado. Pulsa Insertar otro igual para otra copia, o Editar para modificar este complejo.');return}state.mode='none';if(box?.w>18&&box?.h>18)addBox(box);else status('Dibuja un recuadro más grande.');refresh()});
+$('overview').addEventListener('pointercancel',()=>{drag=null;state.selection=null;repaintOverview()});
+function editorRect(){const box=state.edit.box;const padX=Math.max(14,box.w*.08),padY=Math.max(14,box.h*.14);return{x:clamp(box.x-padX,0,state.width),y:clamp(box.y-padY,0,state.height),w:Math.min(state.width-clamp(box.x-padX,0,state.width),box.w+padX*2),h:Math.min(state.height-clamp(box.y-padY,0,state.height),box.h+padY*2)}}
+const editorView={w:1100,h:600,x:0,y:0,s:1};
+function setupDetail(){const rect=editorRect();const cv=$('detail');const cw=cv.width,ch=cv.height;const scale=Math.min((cw-65)/rect.w,(ch-65)/rect.h);editorView.x=(cw-rect.w*scale)/2;editorView.y=(ch-rect.h*scale)/2;editorView.s=scale;editorView.rect=rect;}
+function toEditor(x,y){return{x:editorView.x+(x-editorView.rect.x)*editorView.s,y:editorView.y+(y-editorView.rect.y)*editorView.s}}
+function fromEditor(x,y){return{x:editorView.rect.x+(x-editorView.x)/editorView.s,y:editorView.rect.y+(y-editorView.y)/editorView.s}}
+function line(ctx,pts,color,width){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function makeGradient(ctx){const g=ctx.createLinearGradient(0,0,0,editorView.h);g.addColorStop(0,'#fffcf7');g.addColorStop(1,'#faf4eb');return g}
+function drawEditor(){const mark=state.edit;if(!mark)return;const cv=$('detail'),ctx=cv.getContext('2d');setupDetail();ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle=makeGradient(ctx);ctx.fillRect(0,0,cv.width,cv.height);const r=editorView.rect,s=editorView.s;ctx.drawImage(state.image,r.x,r.y,r.w,r.h,editorView.x,editorView.y,r.w*s,r.h*s);
+ // outline selected crop; horizontal baseline
+ const x=toEditor(mark.x,mark.y);ctx.setLineDash([5,6]);line(ctx,[{x:0,y:x.y},{x:cv.width,y:x.y}],'rgba(24,128,135,.4)',1.2);ctx.setLineDash([]);
+ const points=waveformPoints(mark),xy=points.map(([t,v])=>toEditor(mark.x+t*(pxSec()||1),mark.y-v*(pxMv()||1)));ctx.strokeStyle=types[mark.type].color;ctx.globalAlpha=.68;ctx.lineWidth=3.1;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();xy.forEach((pos,i)=>i?ctx.lineTo(pos.x,pos.y):ctx.moveTo(pos.x,pos.y));ctx.stroke();ctx.globalAlpha=1;
+ // A second smooth stroke on P and T removes jagged polylines without rounding QRS.
+ for(const segment of waveSegments(mark).filter(seg=>seg.kind==='P'||seg.kind==='T')){
+   const start=toEditor(mark.x+segment.start*(pxSec()||1),mark.y);
+   const peak=toEditor(mark.x+(segment.start+segment.end)*.5*(pxSec()||1),mark.y-segment.peak*(pxMv()||1));
+   const end=toEditor(mark.x+segment.end*(pxSec()||1),mark.y);
+   ctx.beginPath();ctx.moveTo(start.x,start.y);
+   ctx.bezierCurveTo(start.x+(peak.x-start.x)*.42,start.y,peak.x-(peak.x-start.x)*.36,peak.y,peak.x,peak.y);
+   ctx.bezierCurveTo(peak.x+(end.x-peak.x)*.36,peak.y,end.x-(end.x-peak.x)*.42,end.y,end.x,end.y);
+   ctx.stroke();
+ }
+ const segs=waveSegments(mark);for(const seg of segs){const a=toEditor(mark.x+seg.start*(pxSec()||1),mark.y),b=toEditor(mark.x+seg.end*(pxSec()||1),mark.y);ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle=seg.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,50);ctx.lineTo(a.x,cv.height-45);ctx.moveTo(b.x,50);ctx.lineTo(b.x,cv.height-45);ctx.stroke();ctx.restore();ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillStyle=seg.color;ctx.fillText(seg.kind,(a.x+b.x)/2,Math.max(29,x.y-95));}
+ for(const handle of allHandles(mark)){const p=toEditor(...Object.values(pointOnPath(mark,handle.key)));ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.52)';ctx.fill();ctx.strokeStyle=handle.color;ctx.lineWidth=2.7;ctx.stroke();ctx.font='bold 16px system-ui';ctx.fillStyle='#27344b';ctx.textAlign='left';ctx.fillText(handle.label,p.x+14,p.y-12);}
+ $('editingType').textContent=types[mark.type].name;const result=$('editMetrics');result.replaceChildren();const metr=measure(mark);for(const [name,value] of [['P',metr.p],['PR',metr.pr],['QRS',metr.qrs],['QT',metr.qt],['T',metr.t],['R altura',metr.qAmp],['ST',metr.stV]]){if(value==null)continue;const chip=document.createElement('span');chip.className='pill';chip.textContent=name+': '+((name==='R altura'||name==='ST')?f(value,3)+' mV':time(value));result.append(chip)}}
+function miniPoints(type){const mark={type,p:bank[type]};const ar=waveformPoints(mark),end=Math.max(.001,ar.at(-1)?.[0]||.3);const min=-2,max=2;return ar.map(([x,y])=>[6+(x/end)*96,24-y*10]);}
+function showEditorChoices(){const choices=$('choices');choices.replaceChildren();for(const [k,inf] of Object.entries(types)){const b=document.createElement('button');b.className='choice '+(state.edit.type===k?'selected':'');const pic=document.createElementNS(NS,'svg');pic.setAttribute('viewBox','0 0 108 48');const path=svg('path',{d:miniPoints(k).map(([x,y],i)=>(i?'L':'M')+f(x,1)+' '+f(y,1)).join(' '),fill:'none',stroke:inf.color,'stroke-width':2.8,'stroke-linecap':'round','stroke-linejoin':'round'},pic);b.append(pic);const desc=document.createElement('span');desc.innerHTML=`<b>${inf.name}</b><small>${inf.subtitle}</small>`;b.append(desc);b.onclick=()=>{const was=state.edit.type;state.edit.type=k;state.edit.p=structuredClone(bank[k]);state.edit.confirmed=false;showEditorChoices();drawFineControls();drawEditor()};choices.append(b)}}
+function pointCanvas(e){const r=$('detail').getBoundingClientRect();return{x:(e.clientX-r.left)*$('detail').width/r.width,y:(e.clientY-r.top)*$('detail').height/r.height}}
+$('detail').onpointerdown=e=>{const mark=state.edit;if(!mark)return;const pos=pointCanvas(e);const handles=allHandles(mark).map(h=>({...h,pos:toEditor(pointOnPath(mark,h.key).x,pointOnPath(mark,h.key).y)}));let best=null,d=27;for(const h of handles){const dist=Math.hypot(h.pos.x-pos.x,h.pos.y-pos.y);if(dist<d){best=h;d=dist}}if(best){state.editDrag={key:best.key,offset:{x:mark.x,y:mark.y},pos};$('detail').setPointerCapture(e.pointerId)}else{state.editDrag={key:'base',offset:{x:mark.x,y:mark.y},pos};$('detail').setPointerCapture(e.pointerId)}};
+function moveHandle(mark,key,coord){const p=mark.p,ps=pxSec()||1,pv=pxMv()||1,sec=(coord.x-mark.x)/ps,mv=(mark.y-coord.y)/pv;if(key==='base'){mark.x=clamp(coord.x,0,state.width);mark.y=clamp(coord.y,0,state.height);return}
+ if(key==='pPeak'){p.pA=clamp(mv,-.9,.9);p.pW=clamp(sec/.5,.015,.25)}
+ if(key==='pEnd')p.pW=clamp(sec,.015,.25);
+ if(key==='qStart'){if(mark.type==='pqrst')p.gap=clamp(sec-p.pW,0,.35);p.qStartV=clamp(mv,-2.5,2.5);}
+ if(key==='qPeak'){p.qW=clamp((sec-p.pW-p.gap)/(mark.type.startsWith('pvc')?.35:.44),.018,.5);p.qA=clamp(Math.abs(mv)/(mark.type.startsWith('pvc')?1.12:1),.1,3.8);if(mark.type==='pqrst'||mark.type==='qrst')p.flip=mv>=0?1:-1;}
+ if(key==='qEnd'){p.qW=clamp(sec-p.pW-p.gap,.018,.5);p.qEndV=clamp(mv,-2.5,2.5);}
+ if(key==='stLevel')p.stV=clamp(mv,-1.5,1.5);
+ if(key==='tStart'){p.st=clamp(sec-p.pW-p.gap-p.qW,0,.35);p.stV=clamp(mv,-1.5,1.5);}
+ if(key==='tPeak'){p.tW=clamp((sec-p.pW-p.gap-p.qW-p.st)/.52,.025,.5);p.tA=clamp(mv,-2,2)}
+ if(key==='tEnd')p.tW=clamp(sec-p.pW-p.gap-p.qW-p.st,.025,.5);
+ }
+$('detail').onpointermove=e=>{const d=state.editDrag;if(!d)return;const pos=pointCanvas(e),mark=state.edit;
+ if(d.key==='base'){const p=fromEditor(pos.x,pos.y),old=fromEditor(d.pos.x,d.pos.y);mark.x=clamp(d.offset.x+(p.x-old.x),0,state.width);mark.y=clamp(d.offset.y+(p.y-old.y),0,state.height)}else{moveHandle(mark,d.key,fromEditor(pos.x,pos.y))}drawEditor();repaintOverview();};
+$('detail').onpointerup=()=>{state.editDrag=null};$('detail').onpointercancel=()=>{state.editDrag=null};
+let editingControls=false;
+function drawFineControls(){const mark=state.edit;if(!mark)return;const modeBox=$('qrsMorphology');modeBox.style.display=(mark.type==='pqrst'||mark.type==='qrst'||mark.type==='qrs')?'grid':'none';$('qrsMode').value=mark.p.qMode||'qR';const v=$('fineControls');if(editingControls)return;v.replaceChildren();const specs=[['qStartV','Nivel de inicio Q',-2.5,2.5,.025,'mV'],['qEndV','Nivel final S',-2.5,2.5,.025,'mV'],['qDip','Profundidad q relativa',0,1,.02,''],['sDepth','Profundidad s relativa',0,1,.02,''],['pW','Duración P',.02,.25,.005,'s'],['pA','Altura P',-.75,.75,.01,'mV'],['gap','Intervalo isoeléctrico P–QRS',0,.35,.005,'s'],['qW','Duración QRS / CPV',.02,.5,.005,'s'],['qA','Amplitud QRS / CPV',.1,3.8,.05,'mV'],['st','Duración segmento ST',0,.35,.005,'s'],['stV','Desnivel ST respecto a línea isoeléctrica',-1,1,.005,'mV'],['tW','Duración T',.03,.5,.005,'s'],['tA','Altura T',-2,2,.02,'mV']];for(const [key,name,min,max,step,unit] of specs){if(mark.type==='p'&&!['pW','pA'].includes(key))continue;if(mark.type==='qrs'&&['st','stV','tW','tA'].includes(key))continue;if(key==='qDip'&&mark.p.qMode!=='qR')continue;if(key==='sDepth'&&mark.p.qMode!=='Rs')continue;if(mark.type.startsWith('pvc')&&['qDip','sDepth'].includes(key))continue;if(!hasP(mark)&&['pW','pA','gap'].includes(key))continue;const div=document.createElement('div');div.className='ctrl';const label=document.createElement('label'),val=document.createElement('b');label.textContent=name;val.textContent=f(mark.p[key],unit==='s'?3:2)+' '+unit;label.append(val);const input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=mark.p[key];input.oninput=()=>{mark.p[key]=+input.value;val.textContent=f(mark.p[key],unit==='s'?3:2)+' '+unit;drawEditorPlotOnly()};div.append(label,input);v.append(div)}}
+$('qrsMode').onchange=e=>{if(!state.edit)return;state.edit.p.qMode=e.target.value;drawFineControls();drawEditor();repaintOverview()};
+function drawEditorPlotOnly(){drawEditor();repaintOverview();}
+$('resetShape').onclick=()=>{if(!state.edit)return;state.edit.p=structuredClone(defaults[state.edit.type]);drawFineControls();drawEditor()};
+$('close').onclick=()=>{$('editor').classList.remove('show');state.edit=null;refresh()};
+$('confirm').onclick=()=>{const mark=state.edit;if(!mark)return;mark.confirmed=true;bank[mark.type]=structuredClone(mark.p);state.ready=mark.type;state.active=mark.type;state.selected=mark.id;state.edit=null;$('editor').classList.remove('show');refresh();status('✓ Plantilla '+types[mark.type].name+' confirmada. Usa «Insertar otro igual» para marcar otros latidos con la misma forma.');};
+$('delete').onclick=()=>{if(!state.edit)return;state.marks=state.marks.filter(m=>m.id!==state.edit.id);state.edit=null;$('editor').classList.remove('show');refresh()};
+function measure(m){const p=m.p;return{p:hasP(m)?p.pW:null,pr:m.type==='pqrst'?p.pW+p.gap:null,qrs:hasQ(m)?p.qW:null,qt:hasT(m)?p.qW+p.st+p.tW:null,t:hasT(m)?p.tW:null,pAmp:hasP(m)?p.pA:null,qAmp:hasQ(m)?p.qA:null,tAmp:hasT(m)?p.tA:null,stV:hasT(m)?(p.stV||0):null,peak:hasQ(m)&&calibrated()?(m.x+(p.pW+p.gap+p.qW*.45)*pxSec())/pxSec():null};}
+function compute(){const list=state.marks.filter(m=>m.confirmed), lead=rateLead();const rs=list.filter(m=>hasQ(m)&&m.lead===lead).map(m=>measure(m).peak).sort((a,b)=>a-b);const rr=rs.slice(1).map((v,i)=>v-rs[i]).filter(x=>x>.001);const avg=rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:null;
+ const means={};for(const [key,field] of [['P','p'],['PR','pr'],['QRS','qrs'],['QT','qt'],['T','t'],['Amplitud P','pAmp'],['Amplitud QRS','qAmp'],['Amplitud T','tAmp'],['Desnivel ST','stV']]){const a=list.filter(m=>m.lead===lead).map(m=>measure(m)[field]).filter(Number.isFinite);means[key]={n:a.length,v:a.length?a.reduce((x,y)=>x+y,0)/a.length:null,unit:(key.startsWith('Amplitud')||key==='Desnivel ST')?'mV':'s'}}
+ return{list,meanRR:avg,rate:avg?60/avg:null,lead,means,counts:{total:list.length,pqrst:list.filter(m=>m.type==='pqrst').length,qrst:list.filter(m=>m.type==='qrst').length,pvcR:list.filter(m=>m.type==='pvcR').length,pvcL:list.filter(m=>m.type==='pvcL').length,p:list.filter(m=>m.type==='p').length},rhythm:$('notes').value.trim()||'No especificado (interpretación manual pendiente)'};}
+
+// EEM reproducido con la proyección trigonométrica del HTML de referencia aportado.
+// Cada entrada corresponde a R + S + q con sus signos en mV, no a una etiqueta visual.
+function qrsDeflections(m){
+  if(!m||!hasQ(m))return null;
+  const p=m.p,start=p.pW+p.gap,end=start+p.qW;
+  const values=waveformPoints(m).filter(([t])=>t>=start-1e-8&&t<=end+1e-8).map(([t,v])=>v);
+  if(!values.length)return null;
+  const max=Math.max(0,...values),min=Math.min(0,...values);
+  return {r:max,s:Math.abs(min),net:max+min,ratio:Math.abs(min)>0?max/Math.abs(min):Infinity};
+}
+function leadMark(lead){return state.marks.find(m=>m.confirmed&&m.lead===lead&&hasQ(m)&&!m.type.startsWith('pvc'))||null}
+function leadMeasure(lead){return qrsDeflections(leadMark(lead))}
+function netForLead(lead){if(axisManual[lead]!==undefined&&Number.isFinite(axisManual[lead]))return axisManual[lead];return leadMeasure(lead)?.net??null}
+function calculateAxis(){
+ const l1=netForLead('I'),l2=netForLead('II'),l3=netForLead('III');
+ if(![l1,l2,l3].every(Number.isFinite))return null;
+ const r=Math.PI/3;
+ const y=l1+l2*Math.cos(r)-l3*Math.cos(r);
+ const x=l2*Math.sin(r)+l3*Math.sin(r);
+ if(Math.hypot(x,y)<1e-9)return null;
+ return {angle:Math.round(Math.atan2(x,y)*180/Math.PI),I:l1,II:l2,III:l3,ein: l2-(l1+l3)};
+}
+function axisClass(deg,species){return species==='dog'?(deg<40?'Desviación izquierda':deg>100?'Desviación derecha':'Eje dentro del intervalo orientativo 40° a 100°'):(deg<0?'Desviación izquierda':deg>160?'Desviación derecha':'Eje dentro del intervalo orientativo 0° a 160°')}
+function conductionEvaluation(axis){
+ const species=$('species').value;
+ const limit=species==='dog'?.08:.06;
+ const qrsII=leadMark('II');
+ const length=qrsII?.p.qW??null;
+ const status=[];
+ const available=leadsForMode();
+ const data={};for(const l of available)data[l]=leadMeasure(l);
+ const leadHas=(lead)=>!!data[lead];
+ const positive=(lead)=>leadHas(lead)&&data[lead].net>0;
+ const deepS=(lead)=>leadHas(lead)&&data[lead].s>data[lead].r;
+ const axisDeg=axis?.angle;
+ if(length===null){status.push(['Pendiente', 'Marca y confirma un QRS en la derivación II para medir su duración.']);return status}
+ const wide=length>limit,normal=length<=limit;
+ if(wide){
+   if(['I','II','III','aVF'].every(leadHas)){
+     status.push(['Bloqueo de rama izquierda', ['I','II','III','aVF'].every(positive)?'Patrón compatible con los criterios introducidos: QRS ancho y deflexión neta positiva en I, II, III y aVF.':'No se cumple el requisito de deflexión neta positiva en las cuatro derivaciones.']);
+   }else status.push(['Bloqueo de rama izquierda','Evaluación incompleta: se necesitan I, II, III y aVF con QRS ajustados.']);
+   if(axis && ['I','II','III','aVF'].every(leadHas)){
+      status.push(['Bloqueo de rama derecha',(axisClass(axisDeg,species)==='Desviación derecha'&&['I','II','III','aVF'].every(deepS))?'Patrón compatible con los criterios introducidos: eje derecho, QRS ancho y S dominante en I, II, III y aVF.':'No se cumplen conjuntamente los criterios introducidos de eje y S dominante.']);
+   }else status.push(['Bloqueo de rama derecha','Evaluación incompleta: se requieren eje calculado y morfología de I, II, III y aVF.']);
+ }else{
+   status.push(['Bloqueos de rama','Duración del QRS en II no prolongada según el umbral facilitado ('+f(limit,2)+' s); no se cumple ese criterio.']);
+ }
+ const leftAxis=axis && axisDeg<(species==='dog'?40:0);
+ if(normal && leftAxis && ['I','II','III','aVL','aVF'].every(leadHas)){
+   const i= data.I, avl=data.aVL;
+   const favorable=i.r>i.s&&avl.r>avl.s&&['II','III','aVF'].every(deepS);
+   status.push(['Bloqueo fascicular anterior izquierdo',favorable?'Patrón compatible con los criterios introducidos: QRS normal, eje izquierdo, R dominante en I y aVL, y S dominante en II, III y aVF.':'No se cumplen todos los criterios morfológicos introducidos.']);
+ }else status.push(['Bloqueo fascicular anterior izquierdo',!normal?'El QRS en II supera el umbral suministrado.':!axis?'Falta calcular el eje.':!leftAxis?'No hay desviación izquierda según el umbral suministrado.':'Morfología incompleta: para la evaluación completa faltan marcas en I, II, III, aVL o aVF.']);
+ return status;
+}
+function renderAxisPanel(){
+ const panel=$('axisPanel');panel.hidden=!multi();if(!multi())return;
+ const available=leadsForMode();
+ const progress=$('leadProgress');progress.replaceChildren();
+ const table=document.createElement('table');table.className='axis-table';table.innerHTML='<thead><tr><th>Derivación</th><th>QRS</th><th>R + S + q neto</th></tr></thead>';
+ const body=document.createElement('tbody');for(const lead of available){const m=leadMark(lead),a=leadMeasure(lead),row=document.createElement('tr');for(const v of [lead,m?'✓ Confirmado':'Pendiente',a?f(a.net,3)+' mV':'—']){const td=document.createElement('td');td.textContent=v;row.append(td)}body.append(row)}table.append(body);progress.append(table);
+ const inputs=$('axisInputs');inputs.replaceChildren();for(const lead of ['I','II','III']){
+   const label=document.createElement('label');label.textContent='Neto '+lead+' (mV)';const input=document.createElement('input');input.type='number';input.step='.01';input.placeholder='Falta QRS';input.value=axisManual[lead]!==undefined?String(axisManual[lead]):leadMeasure(lead)?String(Number(leadMeasure(lead).net.toFixed(3))):'';
+   input.oninput=()=>{if(input.value.trim()==='')delete axisManual[lead];else {const v=Number(input.value);if(Number.isFinite(v))axisManual[lead]=v};updateAxisResults()};label.append(input);inputs.append(label)}
+ updateAxisResults();
+}
+function updateAxisResults(){
+ const axis=calculateAxis();const a=$('axisResult');a.replaceChildren();
+ const title=document.createElement('strong');title.textContent='Eje eléctrico medio (EEM)';a.append(title);
+ const result=document.createElement('div');result.className='axis-highlight';result.textContent=axis?axis.angle+'°':'—';a.append(result);
+ const species=$('species').value;
+ const descr=document.createElement('p');descr.className='subtle';descr.textContent=axis?axisClass(axis.angle,species)+' ('+(species==='dog'?'perro':'gato')+').':'Se requieren amplitudes netas de I, II y III.';a.append(descr);
+ if(axis){const consistency=document.createElement('p');consistency.className='subtle';consistency.textContent='Comprobación de Einthoven: II − (I + III) = '+f(axis.ein,3)+' mV. La discordancia puede indicar lecturas no equivalentes o no simultáneas.';a.append(consistency)}
+ const b=$('blockResult');b.replaceChildren();const h=document.createElement('strong');h.textContent='Criterios de conducción (orientativos)';b.append(h);
+ const onlyThree=$('leadMode').value==='three';for(const [name,note] of conductionEvaluation(axis)){
+   const div=document.createElement('div');div.className='criteria'+(note.includes('compatible')?' warning':'');const head=document.createElement('strong');head.textContent=name;const text=document.createElement('div');text.textContent=note;div.append(head,text);b.append(div)}
+ if(onlyThree){const msg=document.createElement('p');msg.className='note';msg.textContent='Con solo I, II y III es posible estimar el eje; la valoración completa de los patrones proporcionados exige también aVF y/o aVL.';b.append(msg)}
+}
+
+// Reference limits transcribed from the user-supplied Cuadro 14.
+// These are context-dependent orientative limits, not diagnostic rules.
+function referenceResults(summary){
+  const dog=$('species').value==='dog',size=$('dogSize').value,lead=summary.lead;
+  const refs=[];const add=(label,value,normal,flag,detail='')=>refs.push({label,value,normal,flag,detail});
+  const metric=k=>summary.means[k]?.v;
+  const range=(label,v,min,max,unit)=>{if(v==null)return;const flag=(min!=null&&v<min)||(max!=null&&v>max);add(label,f(v,unit==='s'?3:2)+' '+unit,(min==null?'≤ '+f(max,unit==='s'?3:2):max==null?'≥ '+f(min,unit==='s'?3:2):f(min,unit==='s'?3:2)+'–'+f(max,unit==='s'?3:2))+' '+unit,flag?'out':'ok')};
+  // Breed/age category must be chosen by the user; puppy only changes heart rate reference.
+  if(summary.rate!=null){const upper=dog?(size==='puppy'?220:size==='small'?180:160):240;const lower=dog?(size==='large'?70:null):160;range('Frecuencia',summary.rate,lower,upper,'lpm')}
+  range('Duración P',metric('P'),null,.04,'s');
+  range('Amplitud P',metric('Amplitud P')==null?null:Math.abs(metric('Amplitud P')),null,dog?.4:.2,'mV');
+  range('PR',metric('PR'),dog?.06:.05,dog?.13:.09,'s');
+  if(metric('QRS')!=null){if(dog&&size==='puppy')add('QRS',f(metric('QRS'),3)+' s','Sin límite específico para cachorros en la tabla','unknown');else{const limit=dog?(size==='small'?.05:.06):.04;range('QRS',metric('QRS'),null,limit,'s');}}
+  range('QT',metric('QT'),dog?.15:.12,dog?.25:.18,'s');
+  const qrsAmp=metric('Amplitud QRS');
+  if(qrsAmp!=null){if(dog&&size==='puppy')add('Amplitud R (aproximación por plantilla)',f(Math.abs(qrsAmp),2)+' mV','Sin límite específico para cachorros en la tabla','unknown');else range('Amplitud R (aproximación por plantilla)',Math.abs(qrsAmp),null,dog?(size==='small'?2.5:3):.9,'mV');}
+  if(metric('Amplitud T')!=null){const v=Math.abs(metric('Amplitud T'));if(dog){if(qrsAmp!=null){const normal=.25*Math.abs(qrsAmp);add('Amplitud T',f(v,2)+' mV','≤ 25 % de R ('+f(normal,2)+' mV)',v>normal?'out':'ok')}else add('Amplitud T',f(v,2)+' mV','≤ 25 % de R','unknown','Falta R');}
+    else range('Amplitud T',v,null,.3,'mV');}
+  const st=metric('Desnivel ST');if(st!=null){if(dog){const flag=st<-.2?'out':st>.15?'out':'ok';add('Segmento ST',f(st,3)+' mV','Depresión ≤ 0,20 mV; elevación ≤ 0,15 mV',flag,st<-.2?'Deprimido: fuera de referencia':st>.15?'Elevado: fuera de referencia':Math.abs(st)<.005?'Isoeléctrico':st>0?'Elevado dentro del límite':'Deprimido dentro del límite');}
+  else add('Segmento ST',f(st,3)+' mV','Sin elevación ni depresión marcadas',Math.abs(st)<.005?'ok':'unknown',Math.abs(st)<.005?'Isoeléctrico':(st>0?'Elevado':'Deprimido')+': la fuente no da un umbral cuantitativo para gatos');}
+  if(multi()){const axis=calculateAxis();if(axis){const low=dog?40:0,high=dog?100:160;add('Eje eléctrico',f(axis.angle,0)+'°',low+'° a '+high+'°',axis.angle<low||axis.angle>high?'out':'ok')}}
+  const pCount=summary.list.filter(m=>m.lead===lead&&m.type==='pqrst').length;
+  const isolated=summary.list.filter(m=>m.lead===lead&&m.type==='p').length;
+  const noP=summary.list.filter(m=>m.lead===lead&&['qrst','pvcR','pvcL'].includes(m.type)).length;
+  if(pCount+isolated+noP) add('Asociación P:QRS',`${pCount} P–QRS / ${isolated} P aisladas / ${noP} QRS sin P marcada`,'1:1 en ritmo sinusal',isolated||noP?'unknown':'ok','Conteo manual; no equivale por sí solo a bloqueo AV');
+  return refs;
+}
+function referenceTable(refs){const table=document.createElement('table');table.className='table';table.innerHTML='<thead><tr><th>Parámetro</th><th>Medición</th><th>Referencia</th><th>Estado</th></tr></thead>';for(const r of refs){const tr=document.createElement('tr');for(const val of [r.label,r.value,r.normal,r.flag==='out'?'Fuera de referencia':r.flag==='ok'?'Dentro de referencia':'Revisar']){const td=document.createElement('td');td.textContent=val;tr.append(td)}if(r.flag==='out')tr.className='ref-out';if(r.flag==='unknown')tr.className='ref-review';table.append(tr);}return table;}
+function renderMetrics(){const el=$('metrics');el.replaceChildren();if(!calibrated()){el.textContent='Calibra 5 mm horizontales para obtener las medidas.';renderAxisPanel();return}const s=compute();if(!s.list.length){el.textContent='Confirma y añade complejos para calcular las mediciones.';renderAxisPanel();return}const table=document.createElement('table');table.className='table';const rows=[['Complejos confirmados',s.counts.total],['P–QRS–T',s.counts.pqrst],['QRS aislados',s.list.filter(m=>m.type==='qrs').length],['QRS–T',s.counts.qrst],['CPV derecho / izquierdo',s.counts.pvcR+' / '+s.counts.pvcL],['Ondas P',s.counts.p],['Frecuencia (derivación '+s.lead+')',s.rate?f(s.rate,1)+' lpm':'— (≥2 complejos)'],['RR promedio',s.meanRR?time(s.meanRR):'—']];for(const [k,v]of Object.entries(s.means))rows.push([k+' medio',v.v==null?'—':f(v.v,v.unit==='s'?3:2)+' '+v.unit+' · n='+v.n]);rows.forEach(([a,b])=>{const tr=document.createElement('tr');const x=document.createElement('td'),y=document.createElement('td');x.textContent=a;y.textContent=b;tr.append(x,y);table.append(tr)});el.append(table);const reference=referenceResults(s);const h=document.createElement('h3');h.textContent='Comparación con valores de referencia (Cuadro 14)';el.append(h,referenceTable(reference));const note=document.createElement('p');note.className='note';note.textContent='Las desviaciones son de cribado. Los valores proceden del cuadro facilitado; no se ha establecido un umbral numérico para ST felino. La medida vertical depende de que el papel no esté deformado y la línea isoeléctrica haya sido ajustada.';el.append(note);renderAxisPanel();}
+$('lead').onchange=()=>{renderMetrics();refreshSteps()};$('speed').onchange=()=>{refresh();if(state.edit)drawEditor()};$('gain').onchange=()=>{refresh();if(state.edit)drawEditor()};$('notes').oninput=renderMetrics;
+function filename(prefix,ext){return prefix+'_'+new Date().toISOString().slice(0,10)+'.'+ext}
+function download(name,blob){if(window.VetECGiOS?.downloadIOS&&window.webkit?.messageHandlers?.ecgStore){window.VetECGiOS.downloadIOS(name,blob);return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function data(){const s=compute();return{app:'VetECG Analyzer',version:'8.0 prototype',axis:multi()?calculateAxis():null,conduction:multi()?conductionEvaluation(calculateAxis()):null,leadMode:$('leadMode').value,species:$('species').value,created:new Date().toISOString(),calibration:{fiveMmPixels:spanPx(),speedMmS:Number($('speed').value),gainMmPerMV:Number($('gain').value),verticalAssumedSamePixelScale:true},marks:state.marks.map(m=>({...m,measures:measure(m)})),summary:s,referenceComparison:referenceResults(s),notice:'Manually traced annotations and selected PVC labels; clinical validation required.'}}
+$('json').onclick=()=>download(filename('VetECG_datos','json'),new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}));
+function exportCanvas(){if(!valid())return null;const cv=document.createElement('canvas');cv.width=state.width;cv.height=state.height;const c=cv.getContext('2d');c.drawImage(state.image,0,0);for(const m of state.marks.filter(m=>m.confirmed)){
+  const pts=waveformPoints(m).map(([sec,mv])=>({x:m.x+sec*(pxSec()||1),y:m.y-mv*(pxMv()||1)}));c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.strokeStyle=types[m.type].color;c.lineWidth=Math.max(1.25,state.width/1050);c.globalAlpha=.68;c.lineJoin='round';c.stroke();c.globalAlpha=1;const fs=Math.max(13,state.width/90);c.font=`bold ${fs}px sans-serif`;c.fillStyle=types[m.type].color;c.strokeStyle='#fff';c.lineWidth=3;c.strokeText(types[m.type].name,m.box.x+4,m.box.y-6);c.fillText(types[m.type].name,m.box.x+4,m.box.y-6);
+  for(const seg of waveSegments(m)){const sx=m.x+seg.start*(pxSec()||1),ex=m.x+seg.end*(pxSec()||1);c.fillStyle=seg.color;c.fillText(seg.kind,(sx+ex)/2,m.y+fs*2);}}
+ return cv;}
+$('png').onclick=()=>{const cv=exportCanvas();if(!cv){alert('Carga primero un ECG.');return}cv.toBlob(b=>{if(b)download(filename('VetECG_anotado','png'),b)},'image/png')};
+// Offline PDF 1.4 writer: JPEG ECG image + report text, embedded directly, no external scripts.
+function ascii(s){return String(s).replace(/[^\x20-\x7e]/g,ch=>({'á':'a','é':'e','í':'i','ó':'o','ú':'u','ñ':'n','ü':'u','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ñ':'N','–':'-','—':'-','·':'-','≥':'>=','²':'2'}[ch]||'?'))}
+function pdfText(s){return ascii(s).replace(/[\\()]/g,ch=>'\\'+ch)}
+function generatePDF(){
+ const cv=exportCanvas();if(!cv){alert('Carga un ECG.');return}
+ const imgStr=atob(cv.toDataURL('image/jpeg',.84).split(',')[1]);
+ const imgBytes=Uint8Array.from(imgStr,ch=>ch.charCodeAt(0)),encoder=new TextEncoder();
+ const summary=compute();const refs=referenceResults(summary);
+ const rows=[
+  ['Especie', $('species').value==='dog'?'Perro':'Gato'],
+  ['Categoria', $('species').value==='dog'?$('dogSize').selectedOptions[0].textContent:'—'],
+  ['Derivacion de las mediciones',summary.lead],
+  ['FC media',summary.rate?f(summary.rate,1)+' lpm':'No calculable (< 2 QRS en la derivacion seleccionada)'],
+  ['RR medio',summary.meanRR?time(summary.meanRR):'No calculable'],
+  ['Numero de P-QRS-T',summary.counts.pqrst],
+  ['QRS-T',summary.counts.qrst],
+  ['CPV derecho',summary.counts.pvcR],
+  ['CPV izquierdo',summary.counts.pvcL],
+  ['Onda P',summary.counts.p]
+ ];
+ if(multi()){
+  const axis=calculateAxis();rows.push(['Eje electrico medio',axis?f(axis.angle,0)+' grados':'No calculable']);
+  rows.push(['Clasificacion del eje',axis?axisClass(axis.angle,$('species').value):'No calculable']);
+  conductionEvaluation(axis).forEach(([name,detail])=>rows.push([name,detail]));
+ }
+ Object.entries(summary.means).forEach(([name,m])=>rows.push([name+' medio',m.v==null?'No medido':f(m.v,m.unit==='s'?3:2)+' '+m.unit+' (n='+m.n+')']));
+ rows.push(['',''],['COMPARACION CON VALORES DE REFERENCIA','']);
+ refs.forEach(r=>{
+  const status=r.flag==='out'?'FUERA DE REFERENCIA':r.flag==='unknown'?'REVISAR':'EN REFERENCIA';
+  rows.push([r.label, status+' | '+r.value+' | ref: '+r.normal+(r.detail?' | '+r.detail:'')]);
+ });
+ rows.push(['',''],['RITMO / OBSERVACIONES MANUALES',summary.rhythm]);
+ rows.push(['LIMITACION', 'Datos basados en calibracion y marcas manuales. La escala vertical se deduce de la horizontal sin corregir distorsiones.']);
+ rows.push(['ST EN GATOS','La fuente indica ausencia de elevacion/depresion marcada, pero no define umbral numerico.']);
+ rows.push(['VALORES ORIGEN','Cuadro 14: Parametros electrocardiograficos normales en perro y gato (aportado por el usuario).']);
+ function wrap(str,maxChars=90){
+  const words=ascii(str).split(/\s+/);const result=[];let current='';
+  for(const word of words){if(word.length>maxChars){if(current){result.push(current);current='';}for(let i=0;i<word.length;i+=maxChars)result.push(word.slice(i,i+maxChars));continue;}if(current.length+word.length+1>maxChars){result.push(current);current=word;}else{current+=(current?' ':'')+word}}
+  if(current)result.push(current);return result.length?result:[''];
+ }
+ const pages=[];let cmds=[],y=0;
+ function put(x,py,sz,value){cmds.push(`BT /F1 ${sz} Tf 1 0 0 1 ${x} ${py} Tm (${pdfText(value)}) Tj ET`)}
+ function start(first){cmds=[];y=first?474:786;
+  if(first){put(36,807,19,'VetECG Analyzer - Informe electrocardiografico');put(36,785,9,'Marcaje manual | '+new Date().toLocaleDateString('es-ES'));
+   const maxW=520,maxH=280,ratio=Math.min(maxW/cv.width,maxH/cv.height),dw=cv.width*ratio,dh=cv.height*ratio;
+   cmds.push(`q ${f(dw,3)} 0 0 ${f(dh,3)} 36 ${f(757-dh,3)} cm /Im0 Do Q`);
+   y=Math.min(757-dh-28,472);put(36,y+11,11,'Mediciones y referencias');y-=14;
+  }else{put(36,808,15,'VetECG Analyzer - Mediciones (continuacion)');y=786;}
+ }
+ function finish(){put(36,30,7,'Datos manuales. Verificar mediciones y ritmo antes de uso clinico.');pages.push(cmds.join('\n')+'\n')}
+ start(true);
+ for(const [label,value] of rows){
+  const str=label?`${label}: ${value}`:String(value);
+  const fragments=wrap(str,102);
+  if(y-fragments.length*13<54){finish();start(false)}
+  const isFlag=String(value).startsWith('FUERA DE REFERENCIA');
+  const size=label==='COMPARACION CON VALORES DE REFERENCIA'?10:label==='RITMO / OBSERVACIONES MANUALES'?9:8.2;
+  for(const fragment of fragments){put(39,y,size,(isFlag?'! ':'')+fragment);y-=12}
+  if(!str.trim()||label==='COMPARACION CON VALORES DE REFERENCIA')y-=5;
+ }
+ finish();
+ // PDF objects: catalog, pages, font, JPEG image, (page, content)*N.
+ const objects=[];const add=x=>(objects.push(x),objects.length);
+ add('<< /Type /Catalog /Pages 2 0 R >>');
+ const pageIds=pages.map((_,i)=>5+i*2);
+ add('<< /Type /Pages /Kids ['+pageIds.map(n=>n+' 0 R').join(' ')+'] /Count '+pages.length+' >>');
+ add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+ add({head:`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>`,bytes:imgBytes});
+ for(const content of pages){const contentBytes=encoder.encode(content);const contentId=objects.length+2;
+  add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> /XObject << /Im0 4 0 R >> >> /Contents ${contentId} 0 R >>`);
+  add({head:`<< /Length ${contentBytes.length} >>`,bytes:contentBytes});
+ }
+ const parts=[],offsets=[0];let pos=0;function write(bytes){parts.push(bytes);pos+=bytes.length}
+ const writeString=str=>write(encoder.encode(str));writeString('%PDF-1.4\n%VetECG\n');
+ for(let i=0;i<objects.length;i++){offsets.push(pos);writeString(`${i+1} 0 obj\n`);const o=objects[i];if(typeof o==='string')writeString(o+'\n');else{writeString(o.head+'\nstream\n');write(o.bytes);writeString('\nendstream\n')}writeString('endobj\n')}
+ const xref=pos;writeString(`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`);offsets.slice(1).forEach(o=>writeString(String(o).padStart(10,'0')+' 00000 n \n'));writeString(`trailer << /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ download(filename('VetECG_informe','pdf'),new Blob(parts,{type:'application/pdf'}));
+}
+$('pdf').onclick=generatePDF;
+window.addEventListener('resize',()=>{if(valid())applyZoom()});
+updateDogSize();modeChanged();status('Importa una imagen de ECG para empezar. El ejemplo solo se carga si pulsas su botón.');
+
+/* Offline iPhone archive and localization integration. */
+const nativeBridge=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ecgStore);
+function safeGet(key){try{return localStorage.getItem(key)}catch{return null}}
+function safeSet(key,value){try{localStorage.setItem(key,value);return true}catch{return false}}
+window.VetLang=safeGet('vetecgLanguage')==='es'?'es':'en';
+let studyId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():'ecg'+Date.now(),favorite=false,archive=[];
+const EN=[
+ ['Proceso de trabajo','Workflow'],['Importa una fotografía de ECG para empezar.','Import an ECG photograph to begin.'],
+ ['Imagen del ECG','ECG image'],['Cargar ECG de ejemplo','Load sample ECG'],['Calibración de 5 mm','5 mm calibration'],
+ ['Al cargar el ECG, toca directamente dos líneas verticales de la cuadrícula separadas 5 mm. Después recuadra un complejo sin pulsar otro botón.','After importing an ECG, tap two grid lines 5 mm apart. Then draw a box around a beat.'],
+ ['Volver a calibrar','Recalibrate'],['Borrar calibración','Clear calibration'],['5 mm horizontales','Horizontal 5 mm'],
+ ['Pendiente','Pending'],['Velocidad del papel','Paper speed'],['Sensibilidad','Gain'],
+ ['Una única referencia horizontal de 5 mm. Se supone que la retícula es cuadrada y la imagen carece de distorsión para calcular voltaje.','Only the horizontal 5 mm ruler is required. Voltage assumes an undistorted square ECG grid.'],
+ ['Contenido del ECG','ECG lead configuration'],['Una derivación','Single lead'],['I, II y III juntas','I, II and III together'],
+ ['Seis derivaciones frontales','Six frontal leads'],['Especie','Species'],['Perro','Dog'],['Gato','Cat'],
+ ['Tipo de perro (para límites de referencia)','Dog size (reference ranges)'],['Adulto raza grande','Large-breed adult'],['Adulto raza pequeña','Small-breed adult'],['Cachorro','Puppy'],
+ ['Selecciona la derivación de la imagen que vas a delimitar.','Select the lead that you will mark.'],['Selección de complejos','Beat selection'],
+ ['Al colocar los dos cursores de 5 mm, dibuja un recuadro directamente alrededor del primer latido. Puedes volver a dibujar otro recuadro cuando quieras.','After calibrating, drag a rectangle around the first beat. You can draw another rectangle at any time.'],
+ ['Dibujar otro recuadro','Draw another selection'],['Derivación para nuevas marcas','Lead for new annotations'],
+ ['Plantilla confirmada','Confirmed template'],['Primero ajusta un complejo ampliado y confirma su forma.','Adjust a magnified beat and confirm its waveform first.'],
+ ['Insertar otro igual','Insert another similar beat'],['Elegir otro tipo','Choose another type'],['Guardar PNG','Save PNG'],['Exportar JSON','Export JSON'],['Guardar PDF','Save PDF'],
+ ['ECG original y marcas','Original ECG and annotations'],['Ajustar','Fit image'],['complejos','complexes'],['marcas','marks'],
+ ['Importa un ECG o utiliza la imagen de ejemplo.','Import an ECG image or load the sample.'],
+ ['Puedes ampliar, arrastrar recuadros para seleccionar latidos y tocar un','You can zoom, draw boxes to select beats and tap a'],
+ ['Complejos colocados','Annotated beats'],['Todavía no hay marcas.','No annotations yet.'],['Mediciones resumidas','Summary measurements'],
+ ['Derivaciones','Leads'],['Eje eléctrico medio','Mean electrical axis'],['Eje eléctrico','Electrical axis'],
+ ['Bloqueo de rama izquierda','Left bundle branch block'],['Bloqueo de rama derecha','Right bundle branch block'],
+ ['Bloqueo fascicular anterior izquierdo','Left anterior fascicular block'],['Bloqueo del fascículo anterior izquierdo','Left anterior fascicular block'],
+ ['Bloqueos de conducción','Conduction blocks'],['Ritmo e interpretación clínica (introducción manual)','Rhythm and clinical interpretation (manual)'],
+ ['Ej.: Ritmo sinusal con complejos ventriculares prematuros…','E.g. Sinus rhythm with ventricular premature complexes…'],
+ ['Las categorías de CPV son etiquetas seleccionadas por el usuario','VPC labels are selected by the user'],
+ ['Editor ampliado','Magnified waveform editor'],['Cerrar','Close'],['Ayuda','Help'],
+ ['Confirmar este complejo y guardar plantilla','Confirm beat and save template'],['Cambiar','Change'],['Editar','Edit'],
+ ['Onda P','P wave'],['Complejo QRS','QRS complex'],['Onda T','T wave'],['Segmento ST','ST segment'],
+ ['Duración','Duration'],['Amplitud','Amplitude'],['Anchura','Width'],['Frecuencia','Heart rate'],
+ ['Elevación','Elevation'],['Depresión','Depression'],['isoelectrico','isoelectric'],['isoelectrico','isoelectric'],
+ ['Referencia','Reference'],['Comparación con valores de referencia (Cuadro 14)','Comparison with reference values (Table 14)'],
+ ['Valores de referencia','Reference values'],['Fuera de referencia','Outside reference'],['FUERA DE REFERENCIA','OUT OF RANGE'],
+ ['En referencia','Within reference'],['EN REFERENCIA','WITHIN RANGE'],['REVISAR','REVIEW'],
+ ['FC media','Mean heart rate'],['RR promedio','Mean RR'],['RR medio','Mean RR'],
+ ['P media','Mean P'],['QRS medio','Mean QRS'],['PR medio','Mean PR'],['QT medio','Mean QT'],
+ ['Frecuencia (derivación','Heart rate (lead'],['Complejos confirmados','Confirmed beats'],
+ ['QRS aislados','QRS only'],['CPV derecho / izquierdo','Right / left VPC'],['CPV derecho','Right VPC'],['CPV izquierdo','Left VPC'],
+ ['CPV','VPC'],['Ondas P','P waves'],['onda P','P wave'],['Onda P','P wave'],
+ ['Valores normales','Normal values'],['mediciones','measurements'],['Mediciones','Measurements'],
+ ['Diagnóstico','Interpretation'],['Ritmo','Rhythm'],['Observaciones','Notes'],['resumen','summary'],
+ ['marcada','marked'],['marcado','marked'],['mismo tamaño','same size'],
+ ['Calibración','Calibration'],['recuadre','selection box'],['Recuadra','Select'],['Toca','Tap'],['Arrastra','Drag'],
+ ['Confirma','Confirm'],['Complejo','Beat'],['complejo','beat'],['línea isoeléctrica','isoelectric baseline'],
+ ['No calculable','Not available'],['No medido','Not measured'],['Normal','Normal'],['Bajo','Low'],['Alto','High'],
+ ['Se ha marcado','Marked'],['Se han marcado','Marked'],['selecciona','select'],['Selecciona','Select'],
+ ['separadas 5 mm','5 mm apart'],['sin necesidad','without needing'],['No se realizan diagnósticos automáticos','No automatic diagnoses are provided'],
+ ['prototipo de medición manual para evaluación técnica','manual measurement prototype for technical evaluation'],
+ ['No hay marcas','No annotations'],['T fin','T end'],['P fin','P end'],['S final','S end'],['Q inicio','Q onset'],['T inicio','T onset'],
+ ['Mover','Move'],['Punto','Point'],['Guardar plantilla','Save template'],['Introducción manual','Manual input'],
+ ['Usar amplitudes de las marcas','Use marked amplitudes'],['Derivación II','Lead II'],
+ ['Ajuste de ondas','Wave adjustment'],['Raza','Breed'],['evaluación','assessment'],['Requiere revisión','Requires review'],
+ ['Duración de la P','P-wave duration'],['intervalo PR','PR interval'],['onda R','R wave'],['segmento S-T','ST segment'],
+ ['mm horizontales','mm horizontal'],['Derivación','Lead'],['latido','beat'],['Latido','Beat'],
+ ['incluye','includes'],['según','according to'],['se muestran','are shown']
+];
+EN.unshift(...[
+ ['Imagen','Image'],['Carga un ECG','Import an ECG'],['Marca 5 mm horizontales','Mark horizontal 5 mm'],['Recuadre','Selection'],['Arrastra para recuadrar un latido','Drag to select a heartbeat'],['Acoplamiento','Wave fitting'],['Ajusta P, QRS y T ampliados','Fit magnified P, QRS and T waves'],['Reutilizar','Reuse'],['Coloca el resto de complejos','Place remaining beats'],
+ ['1. Importa una imagen de ECG para empezar.','1. Import an ECG image to begin.'],['2. Amplía y marca dos líneas de la cuadrícula separadas 5 mm horizontalmente.','2. Zoom in and tap grid lines exactly 5 mm apart horizontally.'],['3. Arrastra directamente un recuadro alrededor del latido (sin pulsar otro botón).','3. Drag directly around a beat to select it.'],['4. En la vista ampliada, elige P–QRS–T, QRS–T, CPV u onda P y ajusta cada punto sobre el ECG original.','4. Choose P–QRS–T, QRS–T, VPC or P and adjust each point over the original ECG.'],['5. Pulsa «Insertar otro igual», toca otro latido y arrastra el complejo libremente. Solo abre los puntos al pulsar Editar.','5. Select Insert another, tap the next beat and drag the overlay. Edit points only when needed.'],
+ ['Para marcar otras derivaciones, elige I, III, etc. Los cálculos de FC e intervalos usarán exclusivamente II.','Select I, III or other leads for their QRS. Rate and intervals use lead II only.'],
+ ['Selecciona la derivación que aparece en tu ECG.','Select the ECG lead shown.'],
+ ['Arrastra las copias sin editar sus puntos; usa Editar únicamente cuando lo necesites.','Move copied beats without editing points; use Edit only when needed.'],
+ ['El recuadro es demasiado pequeño. Vuelve a seleccionarlo.','Selection is too small. Please try again.'],
+ ['Dibuja un recuadro más grande.','Draw a larger selection box.'],
+ ['Duración P','P duration'],['Intervalo isoeléctrico P–QRS','Isoelectric P–QRS interval'],['Duración QRS / CPV','QRS / VPC duration'],['Duración segmento ST','ST segment duration'],['Desnivel ST respecto a línea isoeléctrica','ST displacement from baseline'],['Duración T','T duration'],
+ ['Eje dentro del intervalo orientativo 40° a 100°','Axis within the indicative 40°–100° range'],['Eje dentro del intervalo orientativo 0° a 160°','Axis within the indicative 0°–160° range'],['Desviación izquierda','Left axis deviation'],['Desviación derecha','Right axis deviation'],
+ ['Marca y confirma un QRS en la derivación II para medir su duración.','Mark and confirm a lead II QRS to determine its duration.'],
+ ['Evaluación incompleta','Incomplete assessment'],['Evaluación','Assessment'],['Criterios de conducción (orientativos)','Conduction criteria (indicative)'],
+ ['Eje eléctrico medio (EEM)','Mean electrical axis (MEA)'],['Derivación','Lead'],['Parámetro','Parameter'],['Medición','Measurement'],['Estado','Status'],['Morfología','Morphology'],
+ ['No hay desviación izquierda según el umbral suministrado.','No left axis deviation by the supplied threshold.'],['No se cumplen todos los criterios morfológicos introducidos.','Not all supplied morphology criteria are met.'],
+ ['No se cumple el requisito de deflexión neta positiva en las cuatro derivaciones.','Net positivity in all four leads is not demonstrated.'],
+ ['Conteo manual; no equivale por sí solo a bloqueo AV','Manual count; not itself diagnostic of AV block'],
+ ['Sin límite específico para cachorros en la tabla','No separate puppy limit in the supplied table'],
+ ['Amplitud R (aproximación por plantilla)','R-wave amplitude (template approximation)'],
+ ['Depresión ≤ 0,20 mV; elevación ≤ 0,15 mV','Depression ≤ 0.20 mV; elevation ≤ 0.15 mV'],
+ ['Sin elevación ni depresión marcadas','No marked elevation or depression'],['Elevado dentro del límite','Elevated within limit'],['Deprimido dentro del límite','Depressed within limit'],['Isoeléctrico','Isoelectric'],
+ ['Asociación P:QRS','P:QRS association'],['Papel','Paper'],['Guarda','Save'],['Confirmar','Confirm'],
+ ['Confirma y añade complejos para calcular las mediciones.','Confirm and add beats to calculate measurements.'],
+ ['Las desviaciones son de cribado. Los valores proceden del cuadro facilitado; no se ha establecido un umbral numérico para ST felino. La medida vertical depende de que el papel no esté deformado y la línea isoeléctrica haya sido ajustada.','Reference alerts are screening aids. No numerical feline ST limit was supplied. Voltage assumes an undistorted grid and correctly adjusted isoelectric baseline.'],
+ ['Coloca los puntos','Position the points'],['sin pulsar otro botón','without another button'],['Coloca','Place'],['rellenar','fill'],
+ ['Confirmar este complejo y guardar plantilla','Confirm beat and save template'],
+ ['Ritmo e interpretación clínica','Rhythm and clinical interpretation'],
+ ['Introducción manual','Manual entry'],['Calibración → recuadre de latido → ajuste sobre el trazado ampliado → reutilización de plantillas','Calibration → beat selection → magnified fitting → template reuse'],
+ ['UN SOLO HTML · SIN CONEXIÓN','ONE HTML FILE · OFFLINE'],['Editor guiado','Guided editor'],
+ ['Importa un ECG o utiliza la imagen de ejemplo.','Import an ECG or load the example image.'],
+ ['Importa una imagen de ECG para empezar. El ejemplo solo se carga si pulsas su botón.','Import an ECG to begin. The sample is only loaded when requested.'],
+ ['Calibración guardada','Calibration saved'],['Toca la segunda línea','Tap the second line'],['Arrastra un recuadro','Drag a selection box'],
+ ['No hay suficiente información','Insufficient information'],['no hay','none'],['sin onda P','without P wave'],['sin P','without P'],
+ ['Sin onda P','Without P wave'],['QRS aislados','QRS only'],['CPV','VPC']
+]);
+const sourceText=new WeakMap();let translating=false;
+function translateSentence(s){let out=s;for(const [a,b] of EN){if(a&&out.includes(a))out=out.split(a).join(b)}return out}
+function translateDom(){if(translating)return;translating=true;try{
+ const it=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ while(it.nextNode()){const node=it.currentNode,parent=node.parentElement;if(!parent||parent.closest('script,style'))continue;
+ const value=node.nodeValue||'',cached=sourceText.get(node);
+ // If application changed text after the last translation, capture the new original Spanish string.
+ const original=cached&&value===cached.translated?cached.original:value;
+ const translated=window.VetLang==='en'?translateSentence(original):original;
+ if(translated!==value)node.nodeValue=translated;
+ sourceText.set(node,{original,translated});
+ }
+ for(const el of document.querySelectorAll('input[placeholder],textarea[placeholder],button[title],*[aria-label]')){
+ for(const att of ['placeholder','title','aria-label']){const raw=el.getAttribute(att);if(!raw)continue;
+ const key='vetOriginal'+att;let original=el.getAttribute('data-vet-original-'+att);
+ if(!original||raw!==translateSentence(original)&&raw!==original){original=raw;el.setAttribute('data-vet-original-'+att,original)}
+ el.setAttribute(att,window.VetLang==='en'?translateSentence(original):original);
+ }}
+ $('languageSwitch').textContent=window.VetLang==='en'?'ES':'EN';document.documentElement.lang=window.VetLang;for(const [id,en,es] of [['drawerTitle','Options','Opciones'],['tabHistory','History','Historial'],['tabFavorites','Favorites','Favoritos'],['tabTheory','ECG theory','Teoría ECG'],['saveStudy','Save current ECG','Guardar ECG'],['favoriteStudy',favorite?'★ Favorite':'☆ Favorite',favorite?'★ Favorito':'☆ Favorito']])if($(id))$(id).textContent=window.VetLang==='en'?en:es;
+}finally{translating=false}}
+let translateTimer=null;
+const observer=new MutationObserver(()=>{if(!translating){clearTimeout(translateTimer);translateTimer=setTimeout(translateDom,40)}});
+observer.observe(document.body,{subtree:true,characterData:true,childList:true});
+$('languageSwitch').onclick=()=>{window.VetLang=window.VetLang==='en'?'es':'en';safeSet('vetecgLanguage',window.VetLang);sourceText.forEach?.(()=>{});translateDom();refresh();};
+function drawerOpen(open){$('appDrawer').classList.toggle('open',open);$('drawerBackdrop').classList.toggle('open',open);if(open)refreshArchive()}
+$('menuToggle').onclick=()=>drawerOpen(true);$('drawerClose').onclick=()=>drawerOpen(false);$('drawerBackdrop').onclick=()=>drawerOpen(false);
+for(const btn of document.querySelectorAll('[data-tab]'))btn.onclick=()=>{
+ for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b===btn);
+ for(const section of ['history','favorites','theory'])$('section'+section[0].toUpperCase()+section.slice(1)).hidden=section!==btn.dataset.tab;
+ translateDom();};
+const appArchiveKey='vetecgArchiveIndex';const recordsKey='vetecgRecords';
+function sendToNative(action,payload={}){if(!nativeBridge)return false;window.webkit.messageHandlers.ecgStore.postMessage({action,...payload});return true}
+function localRecordList(){try{return JSON.parse(safeGet(appArchiveKey)||'[]')}catch{return []}}
+function refreshArchive(){if(!sendToNative('list')){archive=localRecordList();drawArchive()} }
+function drawArchive(){
+ function fill(target,values){const e=$(target);e.replaceChildren();if(!values.length){const p=document.createElement('p');p.className='hint';p.textContent=window.VetLang==='en'?'No saved studies.':'No hay estudios guardados.';e.append(p);return}
+ for(const it of values){const row=document.createElement('div');row.className='archive-item';const title=document.createElement('strong');title.textContent=(it.favorite?'★ ':'')+(it.title||'Veterinary ECG');const date=document.createElement('small');date.textContent=it.date?new Date(it.date).toLocaleString(window.VetLang==='es'?'es-ES':'en-GB'):'';const buttons=document.createElement('div');buttons.className='line';const open=document.createElement('button');open.textContent=window.VetLang==='en'?'Open':'Abrir';open.onclick=()=>loadStudy(it.id);
+ const fav=document.createElement('button');fav.textContent=it.favorite?'★':'☆';fav.onclick=()=>toggleFavorite(it.id,!it.favorite);
+ const del=document.createElement('button');del.textContent=window.VetLang==='en'?'Delete':'Borrar';del.onclick=()=>{if(confirm(window.VetLang==='en'?'Delete saved ECG?':'¿Borrar ECG guardado?'))removeStudy(it.id)};
+ buttons.append(open,fav,del);row.append(title,date,buttons);e.append(row);}}
+ fill('historyList',archive);fill('favoritesList',archive.filter(a=>a.favorite));}
+function imageToDataURL(){if(!state.image)return null;const original=state.image;const max=2400,ratio=Math.min(1,max/Math.max(original.naturalWidth,original.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(original.naturalWidth*ratio));cv.height=Math.max(1,Math.round(original.naturalHeight*ratio));cv.getContext('2d').drawImage(original,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.88)}
+function recordData(){return{id:studyId,title:(state.marks[0]?types[state.marks[0].type].name+' · '+state.marks[0].lead:'VetECG')+' · '+new Date().toLocaleDateString(),date:new Date().toISOString(),favorite, imageData:imageToDataURL(),
+ cal:state.cal.slice(),marks:structuredClone(state.marks),next:state.next,ready:state.ready,bank:structuredClone(bank),speed:$('speed').value,gain:$('gain').value,leadMode:$('leadMode').value,lead:$('lead').value,species:$('species').value,dogSize:$('dogSize').value,notes:$('notes').value};}
+function saveStudy(silent=false){if(!state.image){if(!silent)alert('Import ECG first.');return}const record=recordData();if(sendToNative('save',{record}))return;
+ try{const values=JSON.parse(safeGet(recordsKey)||'{}');values[record.id]=record;safeSet(recordsKey,JSON.stringify(values));archive=[...localRecordList().filter(v=>v.id!==record.id),{id:record.id,title:record.title,date:record.date,favorite:record.favorite}].slice(-60).reverse();safeSet(appArchiveKey,JSON.stringify(archive));drawArchive()}catch(e){if(!silent)alert('Local storage is full. Use JSON export.')}}
+$('saveStudy').onclick=()=>saveStudy(false);$('favoriteStudy').onclick=()=>{if(!state.image)return;favorite=!favorite;saveStudy(false);updateFavoriteButton()};
+function updateFavoriteButton(){$('favoriteStudy').textContent=favorite?'★ Favorite':'☆ Favorite'}
+function loadStudy(id){if(sendToNative('load',{id}))return;try{const record=JSON.parse(safeGet(recordsKey)||'{}')[id];if(record)restoreStudy(record)}catch(e){alert('Cannot restore study.')}}
+function toggleFavorite(id,fav){if(sendToNative('favorite',{id,favorite:fav}))return;try{const values=JSON.parse(safeGet(recordsKey)||'{}');if(values[id])values[id].favorite=fav;safeSet(recordsKey,JSON.stringify(values));archive=localRecordList().map(x=>x.id===id?{...x,favorite:fav}:x);safeSet(appArchiveKey,JSON.stringify(archive));drawArchive()}catch(e){}}
+function removeStudy(id){if(sendToNative('delete',{id}))return;try{const values=JSON.parse(safeGet(recordsKey)||'{}');delete values[id];safeSet(recordsKey,JSON.stringify(values));archive=localRecordList().filter(x=>x.id!==id);safeSet(appArchiveKey,JSON.stringify(archive));drawArchive()}catch(e){}}
+function restoreStudy(record){if(!record?.imageData)return;const img=new Image();img.onload=()=>{imageLoaded(img,record.imageData);studyId=record.id;favorite=!!record.favorite;state.cal=record.cal||[];state.marks=record.marks||[];state.next=record.next||Math.max(1,...state.marks.map(x=>x.id+1));state.ready=record.ready||null;if(record.bank)Object.assign(bank,record.bank);
+ for(const [id,k]of [['speed','speed'],['gain','gain'],['leadMode','leadMode'],['lead','lead'],['species','species'],['dogSize','dogSize'],['notes','notes']])if(record[k]!=null)$(id).value=record[k];state.mode='none';state.active=null;updateFavoriteButton();refresh();drawerOpen(false);status('ECG restored from local history.');};img.src=record.imageData;}
+window.VetECGiOS={
+ importImage(dataURL){const img=new Image();img.onload=()=>{imageLoaded(img,dataURL);studyId=(crypto.randomUUID?crypto.randomUUID():'ecg'+Date.now());favorite=false;updateFavoriteButton()};img.src=dataURL},
+ fromNative(message){if(!message)return;switch(message.action){case'list':archive=message.records||[];drawArchive();break;case'load':restoreStudy(message.record);break;case'saved':archive=message.records||archive;drawArchive();break;case'error':alert(message.message||'Storage error');break;}}
+};
+$('nativePhotos').onclick=()=>sendToNative('openPhotos');$('nativeCamera').onclick=()=>sendToNative('openCamera');
+if(nativeBridge)$('nativeImport').classList.add('native');
+// Use native sharing sheet for PNG, PDF and JSON exports on iOS rather than unreliable blob URLs in WKWebView.
+const browserDownload=download;
+function downloadIOS(name,blob){if(!nativeBridge){browserDownload(name,blob);return}const reader=new FileReader();reader.onload=()=>sendToNative('export',{name,dataURL:reader.result});reader.readAsDataURL(blob);}
+// Button event handlers in v8 close over download(); rebind export buttons to native via a function-level export hook.
+window.VetECGiOS.downloadIOS=downloadIOS;
+let lastFileSaveId=null;
+setTimeout(()=>{translateDom();refreshArchive()},120);
+
+})();
+</script></body></html>
