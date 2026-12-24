@@ -9,6 +9,7 @@ import UIKit
 final class ECGWebModel: ObservableObject {
     @Published var showCamera = false
     @Published var showPhotos = false
+    @Published var language = "en"
     @Published var importError: String?
     weak var webView: WKWebView?
 
@@ -150,13 +151,13 @@ struct ECGWebRootView: View {
                     .font(.subheadline.weight(.bold))
                 Spacer()
                 Button { model.showPhotos = true } label: {
-                    Label("Photos", systemImage: "photo.on.rectangle")
+                    Label(model.language == "es" ? "Fotos" : "Photos", systemImage: "photo.on.rectangle")
                 }
                 .accessibilityIdentifier("vetECGPhotosButton")
                 Button { model.showCamera = true } label: {
                     Image(systemName: "camera")
                 }
-                .accessibilityLabel("Camera")
+                .accessibilityLabel(model.language == "es" ? "Cámara" : "Camera")
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
@@ -272,6 +273,10 @@ struct ECGWebSurface: UIViewRepresentable {
                     model?.showPhotos = true
                 case "openCamera":
                     model?.showCamera = true
+                case "language":
+                    if let lang = request["lang"] as? String, lang == "en" || lang == "es" {
+                        model?.language = lang
+                    }
                 case "export":
                     guard let name = request["name"] as? String,
                           let dataURL = request["dataURL"] as? String,
