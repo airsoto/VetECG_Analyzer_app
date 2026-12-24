@@ -77,7 +77,7 @@ enum AppLanguage {
 @main
 struct VetECGAnalyzerApp: App {
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup { ECGWebRootView() }
     }
 }
 
