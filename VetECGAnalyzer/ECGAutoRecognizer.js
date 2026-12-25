@@ -603,7 +603,7 @@ global.VetECGAuto={
      state.mode='autoPickColor';
      const msg=lang('Tap a dark ECG ink pixel (not the colored grid).',
        'Toca un píxel de la señal del ECG, no de la cuadrícula.');
-     feedback(msg);status(msg);repaintOverview();
+     feedback(msg);status(msg);summary();repaintOverview();
    };
    $('autoWaveEdit').onclick=()=>{
      state.mode=state.mode==='autoTraceEdit'?'none':'autoTraceEdit';summary();repaintOverview();
