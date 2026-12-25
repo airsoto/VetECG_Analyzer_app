@@ -60,6 +60,69 @@ function traceImage(img,box,selectedColor){
  }
  return {box:Object.assign({},box),points:points,quality:reliable/width,beats:[],edited:false,source:'experimental-local-viterbi'};
 }
+
+/** Reconstruct in small animation-frame batches so progress lights reflect genuine work.
+ * The synchronous traceImage() remains for deterministic smoke tests.
+ */
+async function traceImageProgressive(img,box,selectedColor,onProgress,isCancelled){
+ const width=Math.min(2800,Math.round(box.w)),height=Math.min(240,Math.round(box.h));
+ if(width<100||height<16)throw Error('Select a larger lead-II strip.');
+ const c=document.createElement('canvas');c.width=width;c.height=height;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(img,box.x,box.y,box.w,box.h,0,0,width,height);
+ const rgba=ctx.getImageData(0,0,width,height).data;
+ const prev=new Float32Array(height),next=new Float32Array(height);
+ const left=new Float32Array(height),right=new Float32Array(height);
+ const leftIdx=new Uint16Array(height),rightIdx=new Uint16Array(height);
+ const back=new Uint16Array(width*height),scores=new Float32Array(width*height);
+ const cost=.022;
+ const yieldFrame=()=>new Promise(resolve=>{
+   if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>resolve());
+   else setTimeout(resolve,0);
+ });
+ for(let x=0;x<width;x++){
+   if(isCancelled?.())return null;
+   const off=x*height;
+   for(let y=0;y<height;y++){
+     const px=(y*width+x)*4;
+     scores[off+y]=ink(rgba[px],rgba[px+1],rgba[px+2],selectedColor);
+   }
+   if(x===0){for(let y=0;y<height;y++)prev[y]=2*scores[y]}
+   else{
+     for(let y=0;y<height;y++){
+       const a=prev[y],b=y>0?left[y-1]-cost:-Infinity;
+       if(a>=b){left[y]=a;leftIdx[y]=y}else{left[y]=b;leftIdx[y]=leftIdx[y-1]}
+     }
+     for(let y=height-1;y>=0;y--){
+       const a=prev[y],b=y<height-1?right[y+1]-cost:-Infinity;
+       if(a>=b){right[y]=a;rightIdx[y]=y}else{right[y]=b;rightIdx[y]=rightIdx[y+1]}
+     }
+     for(let y=0;y<height;y++){
+       const takeLeft=left[y]>=right[y];
+       next[y]=2*scores[off+y]+(takeLeft?left[y]:right[y]);
+       back[off+y]=takeLeft?leftIdx[y]:rightIdx[y];
+     }
+     prev.set(next);
+   }
+   if(x%36===0||x===width-1){
+     let best=0;for(let y=1;y<height;y++)if(prev[y]>prev[best])best=y;
+     onProgress?.({fraction:(x+1)/width,x:box.x+(x+.5)*box.w/width,y:box.y+(best+.5)*box.h/height});
+     await yieldFrame();
+   }
+ }
+ if(isCancelled?.())return null;
+ let best=0;for(let y=1;y<height;y++)if(prev[y]>prev[best])best=y;
+ const points=new Array(width);let reliable=0;
+ for(let x=width-1;x>=0;x--){
+   const value=scores[x*height+best];if(value>.34)reliable++;
+   points[x]={x:box.x+(x+.5)*box.w/width,y:box.y+(best+.5)*box.h/height,score:value};
+   if(x>0)best=back[x*height+best];
+ }
+ return {box:{...box},points,quality:reliable/width,beats:[],edited:false,
+         signalConfirmed:false,wavesAnalyzed:false,wavesConfirmed:false,
+         source:'experimental-local-viterbi'};
+}
+
 function findWave(y,lo,hi,minHeight){
  lo=Math.max(1,Math.floor(lo));hi=Math.min(y.length-2,Math.floor(hi));if(hi-lo<12)return null;
  const sm=smooth(y,Math.max(2,Math.round((hi-lo)/28)));
