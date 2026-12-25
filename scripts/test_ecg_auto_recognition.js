@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const src=fs.readFileSync(path.join(__dirname,'../VetECGAnalyzer/ECGAutoRecognizer.js'),'utf8');
-const internal=src.replace('global.VetECGAuto={','global.__test={traceImage,delineate};global.VetECGAuto={');
+const internal=src.replace('global.VetECGAuto={','global.__test={traceImage,traceImageProgressive,delineate};global.VetECGAuto={');
 const W=1000,H=170;
 const gauss=(x,m,s)=>Math.exp(-Math.pow((x-m)/s,2));
 function testcase(name,{polarity=1,p=true,t=true}={}){
@@ -49,8 +49,26 @@ function testcase(name,{polarity=1,p=true,t=true}={}){
  assert.equal(beats.filter(x=>x.tPeak!=null).length,t?3:0,name+': T-wave proposal mismatch');
  console.log('PASS '+name+'; mean trace error='+error.toFixed(2)+' px; P/QRS/T='+
    [beats.filter(x=>x.pPeak!=null).length,beats.length,beats.filter(x=>x.tPeak!=null).length].join('/'));
+ return {fakeWindow,trace};
 }
-testcase('regular P–QRS–T');
+const first=testcase('regular P–QRS–T');
 testcase('inverted P–QRS–T',{polarity:-1});
 testcase('QRS–T without P',{p:false});
-console.log('Synthetic smoke tests passed. Clinical performance remains UNVALIDATED.');
+(async()=>{
+ const events=[];
+ const rebuilt=await first.fakeWindow.__test.traceImageProgressive(
+   {},{x:0,y:0,w:W,h:H},null,p=>events.push(p),()=>false);
+ assert.ok(events.length>5,'progressive scanner must yield incremental progress');
+ assert.ok(events.every((p,i)=>i===0||p.fraction>=events[i-1].fraction),'scan progress must be monotonic');
+ assert.equal(events.at(-1).fraction,1,'scan should reach the end of the ECG strip');
+ assert.equal(rebuilt.points.length,first.trace.points.length);
+ assert.ok(rebuilt.points.every((p,i)=>p.y===first.trace.points[i].y),
+   'incremental and synchronous tracing must return identical image paths');
+ assert.equal(rebuilt.signalConfirmed,false,'signal must require explicit confirmation');
+ assert.equal(rebuilt.wavesAnalyzed,false,'P/QRS/T must NOT be detected before signal confirmation');
+ const canceled=await first.fakeWindow.__test.traceImageProgressive(
+   {},{x:0,y:0,w:W,h:H},null,null,()=>true);
+ assert.equal(canceled,null,'canceled analysis should not complete');
+ console.log('PASS animated real-work scanner: '+events.length+' progress updates and identical trace');
+ console.log('Synthetic smoke tests passed. Clinical performance remains UNVALIDATED.');
+})().catch(err=>{console.error(err);process.exitCode=1});
