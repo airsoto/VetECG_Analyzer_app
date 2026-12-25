@@ -10,12 +10,17 @@ function smooth(values,r){
  for(let i=0;i<values.length;i++){const a=Math.max(0,i-r),b=Math.min(values.length,i+r+1);out[i]=(sum[b]-sum[a])/(b-a)}
  return out;
 }
-function ink(r,g,b){
+function ink(r,g,b,selected){
  const brightness=.2126*r+.7152*g+.0722*b;
+ if(selected){
+   const distance=Math.sqrt(Math.pow(r-selected[0],2)+Math.pow(g-selected[1],2)+Math.pow(b-selected[2],2));
+   const contrast=clamp((245-brightness)/180,0,1);
+   return Math.max(0,1-distance/88)*(.6+.4*contrast);
+ }
  const redGrid=(r>g+18&&r>b+17&&r>115)?0.30:0;
  return Math.max(0,clamp((215-brightness)/160,0,1.25)-redGrid);
 }
-function traceImage(img,box){
+function traceImage(img,box,selectedColor){
  const width=Math.min(2800,Math.round(box.w)),height=Math.min(240,Math.round(box.h));
  if(width<100||height<16)throw Error('Select a larger lead-II strip.');
  const c=document.createElement('canvas');c.width=width;c.height=height;
@@ -29,7 +34,7 @@ function traceImage(img,box){
  const cost=.022;
  for(let x=0;x<width;x++){
    const off=x*height;
-   for(let y=0;y<height;y++){const p=(y*width+x)*4;scores[off+y]=ink(rgba[p],rgba[p+1],rgba[p+2])}
+   for(let y=0;y<height;y++){const p=(y*width+x)*4;scores[off+y]=ink(rgba[p],rgba[p+1],rgba[p+2],selectedColor)}
    if(x===0){for(let y=0;y<height;y++)prev[y]=2*scores[y];continue}
    for(let y=0;y<height;y++){
      const a=prev[y],b=y>0?left[y-1]-cost:-Infinity;
@@ -122,7 +127,7 @@ function delineate(result,pixelsPerSecond){
 global.VetECGAuto={
  attach(api){
    const {$,state,calibrated,pxSec,svg,status,repaintOverview,refresh,scheduleAutoSave,pointFromEvent}=api;
-   let data=null,selecting=false,drag=null;
+   let data=null,selecting=false,drag=null,pickedColor=null;
    const lang=(en,es)=>global.VetLang==='es'?es:en;
    const panel=document.createElement('section');
    panel.id='autoPanel';panel.className='multi-panel';
@@ -130,7 +135,8 @@ global.VetECGAuto={
    panel.innerHTML='<h3 id="autoTitle">Automatic ECG · Experimental</h3>'+
     '<p class="subtle" id="autoText">Select the whole lead-II strip. The turquoise overlay is the digitized trace; colored dots propose P, QRS and T boundaries.</p>'+
     '<div class="line" style="gap:6px;margin:9px 0;flex-wrap:wrap">'+
-    '<button id="autoStart" class="primary">⌗ Select lead-II strip</button>'+
+    '<button id="autoStart" class="primary">⌗ Select lead-II strip</button>'+ 
+    '<button id="autoInk">◉ Pick trace colour</button>'+ 
     '<button id="autoWaveEdit">✎ Correct trace</button>'+
     '<button id="autoFidEdit">◉ Correct waves</button>'+
     '<button id="autoRedetect">↻ Redetect waves</button>'+ 
@@ -181,6 +187,7 @@ global.VetECGAuto={
      $('autoFidEdit').classList.toggle('active',state.mode==='autoFidEdit');
      $('autoStart').textContent=lang('⌗ Select lead-II strip','⌗ Seleccionar franja de II');
      $('autoWaveEdit').textContent=lang('✎ Correct trace','✎ Corregir señal');
+     $('autoInk').textContent=lang('◉ Pick trace colour','◉ Elegir color de señal');
      $('autoFidEdit').textContent=lang('◉ Correct waves','◉ Corregir ondas');
      $('autoRedetect').textContent=lang('↻ Redetect waves','↻ Redetectar ondas');
      $('autoReference').textContent=lang('◎ Use manual P–QRS–T','◎ Usar P–QRS–T manual');
@@ -192,12 +199,25 @@ global.VetECGAuto={
      const beats=data.beats,ps=pxSec()||1;
      const rr=[];for(let i=1;i<beats.length;i++)rr.push((beats[i].qPeak-beats[i-1].qPeak)*data.box.w/data.points.length/ps);
      const mean=rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:null;
+     const candidateSeconds=(start,end)=>{
+       const vals=beats.map(b=>{
+         if(b[start]==null||b[end]==null||b[end]<=b[start])return null;
+         const value=(b[end]-b[start])*data.box.w/data.points.length/ps;
+         return value>0&&value<.8?value:null;
+       }).filter(x=>x!=null);
+       return vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(3)+' s (n='+vals.length+')':'—';
+     };
      const items=[lang('Trace pixels','Píxeles trazados')+': '+data.points.length,
        lang('QRS candidates','Candidatos QRS')+': '+beats.length,
        'P: '+beats.filter(b=>b.pPeak!=null).length+'/'+beats.length,
        'T: '+beats.filter(b=>b.tPeak!=null).length+'/'+beats.length,
        lang('Ink tracking quality','Calidad del seguimiento')+': '+(100*data.quality).toFixed(0)+'%',
-       mean?lang('Candidate rate','Frecuencia candidata')+': '+(60/mean).toFixed(1)+' bpm':lang('RR unavailable','RR no disponible')];
+       mean?lang('Candidate rate','Frecuencia candidata')+': '+(60/mean).toFixed(1)+' bpm':lang('RR unavailable','RR no disponible'),
+       'P: '+candidateSeconds('pOn','pOff'),
+       'PR: '+candidateSeconds('pOn','qOn'),
+       'QRS: '+candidateSeconds('qOn','qOff'),
+       'QT: '+candidateSeconds('qOn','tOff'),
+       'T: '+candidateSeconds('tOn','tOff')];
      for(const item of items){const p=document.createElement('span');p.className='pill';p.textContent=item;$('autoSummary').appendChild(p)}
    }
    function render(root,lw){
@@ -246,6 +266,19 @@ global.VetECGAuto={
      data.edited=true;repaintOverview();
    }
    function down(event,p){
+     if(state.mode==='autoPickColor'&&state.image){
+       event.preventDefault();event.stopPropagation();
+       const sample=document.createElement('canvas');sample.width=5;sample.height=5;
+       const context=sample.getContext('2d',{willReadFrequently:true});
+       context.drawImage(state.image,p.x-2,p.y-2,5,5,0,0,5,5);
+       const pix=context.getImageData(0,0,5,5).data;
+       pickedColor=[pix[48],pix[49],pix[50]];
+       state.mode='none';
+       feedback(lang('Trace color selected. Reconstructing with this ink color.',
+         'Color del trazado seleccionado. Reconstruyendo con ese color.'));
+       if(data)process(data.box);else start();
+       return true;
+     }
      if(!data)return false;
      const target=event.target.closest('[data-auto-field]');
      if(state.mode==='autoFidEdit'&&target){
@@ -287,7 +320,7 @@ global.VetECGAuto={
      feedback(lang('Tracing ECG ink locally...','Reconstruyendo el trazado localmente...'));
      setTimeout(()=>{
        try{
-         data=traceImage(state.image,box);
+         data=traceImage(state.image,box,pickedColor);
          data.beats=delineate(data,pxSec());
          repaintOverview();summary();
          feedback(data.quality<.35?
@@ -301,6 +334,13 @@ global.VetECGAuto={
      },30);
    }
    button.onclick=start;$('autoStart').onclick=start;
+   $('autoInk').onclick=()=>{
+     if(!state.image){feedback(lang('Import an ECG first.','Primero importa un ECG.'));return}
+     state.mode='autoPickColor';
+     const msg=lang('Tap a dark ECG ink pixel (not the colored grid).',
+       'Toca un píxel de la señal del ECG, no de la cuadrícula.');
+     feedback(msg);status(msg);repaintOverview();
+   };
    $('autoWaveEdit').onclick=()=>{
      state.mode=state.mode==='autoTraceEdit'?'none':'autoTraceEdit';summary();repaintOverview();
      feedback(lang('Drag turquoise trace onto original ink; redetect waves after corrections.',
@@ -386,7 +426,7 @@ global.VetECGAuto={
    };
    summary();
    return {get selecting(){return selecting},process:process,render:render,summary:summary,down:down,move:move,up:up,
-     reset(){data=null;selecting=false;drag=null;summary()},
+     reset(){data=null;selecting=false;drag=null;pickedColor=null;summary()},
      serialize(){return data?JSON.parse(JSON.stringify(data)):null},
      restore(value){data=value&&Array.isArray(value.points)?value:null;summary()}};
  }
