@@ -2,6 +2,21 @@
 
 **Status (25 Dec 2026):** experimental offline image-to-waveform and P/QRS/T proposal module has now been implemented in `VetECGAnalyzer/ECGAutoRecognizer.js` and connected to the active iPhone editor. **It is NOT clinically validated and does NOT diagnose rhythms**. This fulfills an initial Gate A proof of concept and a limited technical portion of Gates B/C. Independent validation and robust multi-morphology / missing P detection remain pending.
 
+### Guided, separated detection workflow (25 December 2026)
+
+The iPhone editor now displays one visible next-step instruction immediately above the ECG, with EN/ES text and a primary button:
+
+1. Import an ECG image.
+2. Calibrate 5 mm manually using two points. Two-finger pinch zoom is supported in the ECG viewer without performing annotation gestures.
+3. Select the lead-II strip; do not include other leads.
+4. Optionally select the waveform ink colour.
+5. Press **Detect signal**. The app scans the pixels in small, animation-frame-yielding batches. **Flashing turquoise light points** and a scan cursor follow the progress along the selected image region. The animation is tied to actual processed columns, not a fake timer. Reduced-motion mode disables the flashing animation.
+6. Review the reconstructed turquoise trace. Correct it or press **Confirm signal**. No wave delineation is run until this explicit confirmation.
+7. Press **Detect P/QRS/T**. The app proposes P, QRS and T bounds, with editable fiducials. Optional manually selected P–QRS–T reference may refine only existing wave boundaries.
+8. Correct and **Confirm waves**. Review provisional duration/heart-rate results.
+
+This separation prevents the app from treating incorrectly digitized ink as already delineated P/QRS/T waves. The existing fully manual template editor remains available. The scanning overlay is a progress visualization, not a quality certificate. The prototype remains clinically unvalidated.
+
 ### Experimental interface implemented
 - After importing a photograph and calibrating horizontal 5 mm, tap **Auto** on the floating iPhone toolbar and draw a box around the entire lead-II strip.
 - The module reconstructs the complete ink trace locally with color-contrast scoring and a Viterbi-style minimum-cost continuous path. It overlays a thin turquoise trace.
