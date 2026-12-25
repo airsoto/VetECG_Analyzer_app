@@ -12,6 +12,10 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
+      - name: Test progressive ECG tracing and wave detection
+        script: |
+          set -e
+          node scripts/test_ecg_auto_recognition.js
       - name: Check offline ECG editor bundled source
         script: |
           set -e
@@ -33,6 +37,7 @@ workflows:
       - name: Verify iPhone simulator editor resource
         script: |
           test -s build/Build/Products/Debug-iphonesimulator/VetECGAnalyzer.app/ECGWebUI.html
+          test -s build/Build/Products/Debug-iphonesimulator/VetECGAnalyzer.app/ECGAutoRecognizer.js
       - name: Run unit tests
         script: |
           set -o pipefail
@@ -62,6 +67,10 @@ workflows:
       - name: Generate project
         script: |
           xcodegen generate
+      - name: Test progressive ECG tracing and wave detection
+        script: |
+          set -e
+          node scripts/test_ecg_auto_recognition.js
       - name: Check offline ECG editor bundled source
         script: |
           set -e
@@ -131,6 +140,7 @@ workflows:
           IPA=$(find "$CM_BUILD_DIR/build/ios/ipa" -name '*.ipa' -print -quit)
           test -n "$IPA"
           unzip -Z -1 "$IPA" | grep -q 'ECGWebUI.html'
+          unzip -Z -1 "$IPA" | grep -q 'ECGAutoRecognizer.js'
           echo "ECGWebUI.html is packaged within the signed iPhone app."
     artifacts:
       - build/ios/ipa/*.ipa
