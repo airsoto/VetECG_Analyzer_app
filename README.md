@@ -3,7 +3,10 @@
 Aplicación iOS nativa para digitalizar y analizar electrocardiogramas de perros y gatos.
 
 ## Estado
-**Prototipo técnico inicial (v0.1).** La extracción por color y las mediciones son experimentales; **no usar para decisiones clínicas** hasta completar validación con ECG anotados.
+**Prototipo técnico experimental — digitalización automática v0.1 + editor manual.** El flujo de la aplicación iOS utiliza un editor WebKit sin conexión, con fotografía/selección manual y superposición de señales. Ahora incorpora un módulo `ECGAutoRecognizer.js` que reconstruye la línea de tinta de una franja de derivación II y **propone** los comienzos/picos/finales de P, QRS y T. Permite corrección táctil y muestra valores orientativos de frecuencia, P, PR, QRS, QT y T. Se puede seleccionar un P–QRS–T manual como referencia de morfología para ajustar únicamente límites ya detectados en complejos similares. Incluye selección opcional del color del trazado.
+
+**No son diagnósticos ni mediciones clínicamente validadas.** La delimitación, los ritmos y los errores de digitalización deben revisarse por un veterinario. La búsqueda de P no conducidas, arritmias y cuantificación confiable del ST continúa pendiente de validación.
+Para ejecutar tres pruebas sintéticas: `node scripts/test_ecg_auto_recognition.js`. Son pruebas de funcionamiento, **no** evidencia de sensibilidad o especificidad veterinaria.
 
 ## Funcionalidades previstas y acordadas
 - Fotografía guiada (nivel mediante Core Motion) o normal; importación desde Fotos y Archivos.
