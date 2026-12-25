@@ -109,7 +109,9 @@ function delineate(result,pixelsPerSecond){
    while(qOff<Math.min(n-1,r+samp(.20))&&(Math.abs(short[qOff]-baseline)>ampLimit||env[qOff]>energyLimit))qOff++;
    if(qOff-qOn<samp(.016)){qOn=Math.max(0,r-samp(.023));qOff=Math.min(n-1,r+samp(.035))}
    const prior=candidates[j-1]||0,next=candidates[j+1]||n-1;
-   const p=findWave(y,Math.max(prior+samp(.07),qOn-samp(.34)),qOn-samp(.023),Math.max(1.7,height*.11));
+   const previousT=beats.length?beats[beats.length-1].tOff:null;
+   const pLo=Math.max(prior+samp(.085),qOn-samp(.34),previousT!=null?previousT+samp(.05):0);
+   const p=findWave(y,pLo,qOn-samp(.023),Math.max(1.7,height*.11));
    const t=findWave(y,qOff+samp(.028),Math.min(next-samp(.065),qOff+samp(.43)),Math.max(1.8,height*.13));
    beats.push({pOn:p?p.on:null,pPeak:p?p.peak:null,pOff:p?p.off:null,
      qOn:qOn,qPeak:r,qOff:qOff,tOn:t?t.on:null,tPeak:t?t.peak:null,tOff:t?t.off:null,
