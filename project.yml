@@ -20,7 +20,10 @@ targets:
       - path: VetECGAnalyzer
         excludes:
           - ECGWebUI.html
+          - ECGAutoRecognizer.js
       - path: VetECGAnalyzer/ECGWebUI.html
+        buildPhase: resources
+      - path: VetECGAnalyzer/ECGAutoRecognizer.js
         buildPhase: resources
     settings:
       base:
