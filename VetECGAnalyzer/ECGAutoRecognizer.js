@@ -500,33 +500,96 @@ global.VetECGAuto={
      if(!drag)return false;drag=null;summary();scheduleAutoSave();return true;
    }
    function start(){
-     if(!calibrated()){feedback(lang('Calibrate 5 mm first.','Primero calibra 5 mm.'));return}
-     if($('lead').value!=='II'){
-       feedback(lang('Select lead II before drawing a region.','Selecciona la derivación II antes de recuadrar.'));return;
+     if(processing)return;
+     if(!calibrated()){
+       const message=lang('Calibrate 5 mm first.','Primero calibra 5 mm.');
+       feedback(message);status(message);return;
      }
-     selecting=true;state.mode='box';
+     if($('lead').value!=='II'){
+       const message=lang('Choose lead II in settings before selecting its strip.',
+         'Selecciona la derivación II en Ajustes antes de recuadrar.');
+       feedback(message);status(message);return;
+     }
+     ++jobVersion;selecting=true;roi=null;data=null;scan=null;state.mode='box';
      const msg=lang('Draw a rectangle around an entire lead-II strip, including its baseline.',
-       'Recuadra una franja completa de la derivación II, incluida su línea isoeléctrica.');
-     status(msg);feedback(msg);repaintOverview();
+       'Recuadra una franja completa de II, incluida su línea isoeléctrica.');
+     status(msg);feedback(msg);summary();repaintOverview();
    }
    function process(box){
-     selecting=false;state.mode='none';
-     feedback(lang('Tracing ECG ink locally...','Reconstruyendo el trazado localmente...'));
-     setTimeout(()=>{
-       try{
-         data=traceImage(state.image,box,pickedColor);
-         data.beats=delineate(data,pxSec());
-         repaintOverview();summary();
-         feedback(data.quality<.35?
-           lang('LOW QUALITY: possible grid tracking. Try a tighter lead-II crop or better image.',
-             'CALIDAD BAJA: podría estar siguiendo la cuadrícula. Prueba otro recorte o fotografía.'):
-           lang('Review turquoise waveform and every P/QRS/T proposal. Use correction buttons as needed.',
-             'Revisa la señal turquesa y los candidatos P/QRS/T. Corrige el trazado o las ondas cuando sea necesario.'));
-         status(lang('Experimental detection ready; verify all waves.',
-           'Detección experimental terminada; verifica todas las ondas.'));
-       }catch(error){data=null;summary();feedback(String(error.message||error))}
-     },30);
+     // The rectangle is selected, but no signal or waves are analyzed yet.
+     ++jobVersion;selecting=false;processing=false;state.mode='none';
+     roi={...box};data=null;scan=null;
+     const msg=lang('Strip selected. Optionally pick the ink colour, then press Detect signal.',
+       'Franja seleccionada. Puedes elegir el color de la tinta y después pulsar Detectar señal.');
+     feedback(msg);status(msg);summary();repaintOverview();
    }
+   async function detectSignal(){
+     if(processing||!roi||!calibrated())return;
+     const job=++jobVersion,sourceImage=state.image;
+     processing=true;scan={box:{...roi},fraction:0,trail:[]};data=null;state.mode='none';
+     const message=lang('Detecting signal: flashing lights indicate actual scanning progress.',
+       'Detectando señal: las luces intermitentes indican el avance real del análisis.');
+     feedback(message);status(message);summary();repaintOverview();
+     try{
+       const recognized=await traceImageProgressive(sourceImage,roi,pickedColor,(progress)=>{
+         if(job!==jobVersion)return;
+         scan.fraction=progress.fraction;
+         scan.trail.push({x:progress.x,y:progress.y});
+         if(scan.trail.length>22)scan.trail.shift();
+         // The 36-column batches yield to WebKit before advancing, so lights visibly animate.
+         repaintOverview();syncGuide();
+       },()=>job!==jobVersion||state.image!==sourceImage);
+       if(job!==jobVersion||!recognized)return;
+       data=recognized;roi={...recognized.box};
+       feedback(data.quality<.35?
+         lang('LOW QUALITY: possible grid tracking. Select the ink colour or a narrower lead-II region, then Detect signal again.',
+           'CALIDAD BAJA: podría estar siguiendo la cuadrícula. Selecciona la tinta o recorta mejor II y repite la detección.'):
+         lang('Turquoise trace reconstructed. Correct any mismatch, then press Confirm signal. Wave detection has NOT started.',
+           'Línea turquesa reconstruida. Corrige cualquier desviación y pulsa Confirmar señal. Las ondas AÚN NO se han detectado.'));
+       status(lang('Trace ready: compare turquoise line with original ECG.',
+         'Señal reconstruida: compara la línea turquesa con el ECG original.'));
+     }catch(error){
+       if(job!==jobVersion)return;
+       data=null;
+       feedback(lang('Could not reconstruct the selected strip: ',
+         'No se pudo reconstruir la franja: ')+String(error?.message||error));
+     }finally{
+       if(job===jobVersion){processing=false;scan=null;summary();repaintOverview()}
+     }
+   }
+   function confirmSignal(){
+     if(!data||processing)return;
+     data.signalConfirmed=true;
+     data.wavesAnalyzed=false;data.wavesConfirmed=false;data.beats=[];
+     state.mode='none';
+     summary();repaintOverview();scheduleAutoSave();
+     feedback(lang('Signal confirmed. Next: detect candidate P, QRS and T waves.',
+       'Señal confirmada. Siguiente paso: detectar candidatos P, QRS y T.'));
+   }
+   function detectWaves(){
+     if(!data?.signalConfirmed||processing)return;
+     data.beats=delineate(data,pxSec());
+     data.wavesAnalyzed=true;data.wavesConfirmed=false;
+     state.mode='none';
+     summary();repaintOverview();scheduleAutoSave();
+     feedback(lang('Wave candidates identified. Review and correct P, QRS and T onsets, peaks and offsets.',
+       'Ondas candidatas identificadas. Revisa y corrige comienzos, picos y finales de P, QRS y T.'));
+   }
+   function confirmWaves(){
+     if(!data?.wavesAnalyzed||processing)return;
+     if(!data.beats.length){
+       feedback(lang('No QRS candidates were found. Correct the signal and retry before confirming.',
+         'No se encontraron QRS. Corrige la señal y repite la detección antes de confirmar.'));return;
+     }
+     data.wavesConfirmed=true;state.mode='none';
+     summary();repaintOverview();scheduleAutoSave();
+     feedback(lang('Wave annotations marked as reviewed. Measurements are provisional and require veterinary validation.',
+       'Ondas marcadas como revisadas. Las mediciones son provisionales y requieren validación veterinaria.'));
+   }
+   $('autoDetect').onclick=detectSignal;
+   $('autoConfirmSignal').onclick=confirmSignal;
+   $('autoDetectWaves').onclick=detectWaves;
+   $('autoConfirmWaves').onclick=confirmWaves;
    button.onclick=start;$('autoStart').onclick=start;
    $('autoInk').onclick=()=>{
      if(!state.image){feedback(lang('Import an ECG first.','Primero importa un ECG.'));return}
