@@ -1,6 +1,23 @@
 # Automatic ECG recognition — engineering research (25 December 2026)
 
-**Status:** research and implementation plan only. No diagnostic model or automatic ECG interpretation is approved for clinical release.
+**Status (25 Dec 2026):** experimental offline image-to-waveform and P/QRS/T proposal module has now been implemented in `VetECGAnalyzer/ECGAutoRecognizer.js` and connected to the active iPhone editor. **It is NOT clinically validated and does NOT diagnose rhythms**. This fulfills an initial Gate A proof of concept and a limited technical portion of Gates B/C. Independent validation and robust multi-morphology / missing P detection remain pending.
+
+### Experimental interface implemented
+- After importing a photograph and calibrating horizontal 5 mm, tap **Auto** on the floating iPhone toolbar and draw a box around the entire lead-II strip.
+- The module reconstructs the complete ink trace locally with color-contrast scoring and a Viterbi-style minimum-cost continuous path. It overlays a thin turquoise trace.
+- It proposes colored P onset/peak/offset, QRS onset/peak/offset and T onset/peak/offset on the digitized trace, without making a rhythm diagnosis.
+- **Trace** mode allows dragging the reconstructed signal where it diverges from original ink. **Waves** mode allows dragging proposed fiducial coordinates, and **Redetect** regenerates tentative wave boundaries.
+- An optional manually confirmed P–QRS–T reference can refine **existing** wave boundaries in highly similar beats (normalized correlation), without inventing an absent P/T wave.
+- The automatic overlays are saved and restored with the local study archive; the manual editor is preserved.
+- Reproducible unit-like synthetic tests are in `scripts/test_ecg_auto_recognition.js` (three controlled cases). These are **smoke checks only**, not accuracy evidence on veterinary ECGs.
+
+### Known limitations
+- The pixel scanner is optimized for dark ink on a light, sometimes red-grid background. Colored ink, faint photocopies, intersecting traces, severe perspective, dense high-rate ECGs, artifacts and layout variations may fail.
+- Quality score measures apparent dark-pixel tracking, **not** clinician-confirmed signal quality; a high score can still follow an incorrect ink path.
+- Non-conducted P waves, atrial fibrillation, frequent ectopy, flutter and real feline high-rate ECGs are **not reliably classified**. P candidates can be missed or falsely proposed.
+- Onset and offset rules are heuristics, not validated wavelet delineation. **Do not use the proposed intervals/ST or rhythm diagnosis clinically** without expert review.
+- This module uses independently written JavaScript rather than incorporating GPL source from PhysioZoo/ECGdeli.
+
 
 ## Key architecture decision
 
