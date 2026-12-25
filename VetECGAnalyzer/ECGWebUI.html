@@ -275,6 +275,93 @@ function repaintOverview(){const root=$('overview');root.replaceChildren();if(!v
  }
  root.classList.toggle('interact',['cal','box','place','autoTraceEdit','autoFidEdit','autoPickColor'].includes(state.mode));}
 function refresh(){refreshSteps();repaintOverview();ecgAuto?.summary();if(document.body.classList.contains('ecg-loaded'))syncECGQuickRail();$('calInfo').textContent=calibrated()?f(spanPx(),1)+' px / 5 mm':'Pendiente';$('count').textContent=state.marks.length+' marcas';const div=$('items');div.replaceChildren();if(!state.marks.length){div.innerHTML='<p class="hint">Todavía no hay marcas.</p>'}else for(const mark of state.marks){const v=document.createElement('div');v.className='marked';const label=document.createElement('span');label.textContent='#'+mark.id+' · '+types[mark.type].name+' · '+mark.lead+(mark.confirmed?' ✓':'');const b=document.createElement('button');b.textContent='Editar';b.onclick=()=>showEditor(mark);v.append(label,b);div.append(v)}renderMetrics();scheduleAutoSave();}
+
+/* iPhone multitouch: one-finger tool touches are deferred until confirmed single
+ * touches, avoiding insertion/calibration while starting a two-finger zoom.
+ * Two-finger pinch changes ONLY the image zoom/scroll; never creates ECG marks. */
+const ecgTouches=new Map();
+let ecgPinch=null,ecgPendingTouch=null;
+const overviewTouch=$('overview'),viewerTouch=$('viewer');
+const ecgDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ecgMid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function ecgReplayDown(pending){
+ if(!pending||!pending.target)return;
+ const e=new PointerEvent('pointerdown',{
+   bubbles:true,cancelable:true,pointerId:pending.id,pointerType:'mouse',
+   clientX:pending.x,clientY:pending.y,button:0,buttons:1,isPrimary:true
+ });
+ pending.target.dispatchEvent(e);
+}
+overviewTouch.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;
+ ecgTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ecgTouches.size>=2){
+   e.preventDefault();e.stopImmediatePropagation();
+   ecgPendingTouch=null;
+   drag=null;state.selection=null;ecgAuto?.up();
+   const [a,b]=[...ecgTouches.values()],mid=ecgMid(a,b);
+   const v=viewerTouch.getBoundingClientRect(),z=state.scale*state.zoom||1;
+   ecgPinch={distance:Math.max(1,ecgDist(a,b)),zoom:state.zoom,
+     imgX:(viewerTouch.scrollLeft+mid.x-v.left)/z,
+     imgY:(viewerTouch.scrollTop+mid.y-v.top)/z};
+   repaintOverview();return;
+ }
+ if(ecgPinch){e.preventDefault();e.stopImmediatePropagation();return}
+ ecgPendingTouch={id:e.pointerId,target:e.target,x:e.clientX,y:e.clientY};
+ e.stopImmediatePropagation();
+ try{overviewTouch.setPointerCapture(e.pointerId)}catch{}
+},true);
+overviewTouch.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='touch')return;
+ if(!ecgTouches.has(e.pointerId))return;
+ ecgTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ecgPinch){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ecgTouches.size>=2){
+     const [a,b]=[...ecgTouches.values()],mid=ecgMid(a,b);
+     state.zoom=clamp(ecgPinch.zoom*ecgDist(a,b)/ecgPinch.distance,.35,12);
+     applyZoom();
+     const rect=viewerTouch.getBoundingClientRect(),z=state.scale*state.zoom;
+     viewerTouch.scrollLeft=ecgPinch.imgX*z-(mid.x-rect.left);
+     viewerTouch.scrollTop=ecgPinch.imgY*z-(mid.y-rect.top);
+   }
+   return;
+ }
+ if(!ecgPendingTouch||ecgPendingTouch.id!==e.pointerId)return;
+ const distance=Math.hypot(e.clientX-ecgPendingTouch.x,e.clientY-ecgPendingTouch.y);
+ // Navigation, calibration, placing and colour selection remain tap-only.
+ const mayDrag=state.mode==='box'||state.mode==='autoTraceEdit'||
+               state.mode==='autoFidEdit'||(state.mode==='none'&&
+                 !!ecgPendingTouch.target.closest('[data-id]'));
+ if(distance>9&&mayDrag){
+   const pending=ecgPendingTouch;ecgPendingTouch=null;
+   ecgReplayDown(pending);
+   // Continue to normal pointermove listener for dragging.
+ }
+},true);
+overviewTouch.addEventListener('pointerup',e=>{
+ if(e.pointerType!=='touch')return;
+ const wasPinching=!!ecgPinch;
+ if(ecgPendingTouch?.id===e.pointerId){
+   const pending=ecgPendingTouch;ecgPendingTouch=null;
+   if(!wasPinching)ecgReplayDown(pending);
+ }
+ ecgTouches.delete(e.pointerId);
+ if(wasPinching){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ecgTouches.size===0){ecgPinch=null;repaintOverview()}
+ }
+},true);
+overviewTouch.addEventListener('pointercancel',e=>{
+ if(e.pointerType==='touch'){
+   ecgTouches.delete(e.pointerId);ecgPendingTouch=null;
+   if(!ecgTouches.size){ecgPinch=null;repaintOverview()}
+ }
+},true);
+viewerTouch.addEventListener('touchmove',e=>{
+ if(e.touches.length>=2)e.preventDefault();
+},{passive:false});
+
 let drag=null;
 $('overview').addEventListener('pointerdown',e=>{if(!valid())return;const p=pt(e);if(!p)return;if(ecgAuto?.down(e,p))return;const editIcon=e.target.closest('[data-edit-id]');if(editIcon){e.preventDefault();e.stopPropagation();const item=state.marks.find(m=>m.id===+editIcon.dataset.editId);if(item)showEditor(item);return;}const group=e.target.closest('[data-id]');if(group&&state.mode!=='cal'&&state.mode!=='box'&&state.mode!=='place'){const mark=state.marks.find(m=>m.id===+group.dataset.id);if(mark){e.preventDefault();state.selected=mark.id;drag={kind:'move',mark,start:p,x:mark.x,y:mark.y,box:{...mark.box}};$('overview').setPointerCapture(e.pointerId);repaintOverview();status('Arrastra este complejo a su nueva posición. Para ajustar sus puntos, utiliza Editar en la lista de marcas.');return}}
  if(state.mode==='cal'){state.cal.push(p.x);if(state.cal.length>=2){state.cal=state.cal.slice(-2);state.mode='box';status('2/3 · Calibración guardada. Arrastra un recuadro sobre un complejo: se ampliará automáticamente.')}else status('Toca la segunda línea de la cuadrícula a 5 mm horizontales.');refresh();return}
