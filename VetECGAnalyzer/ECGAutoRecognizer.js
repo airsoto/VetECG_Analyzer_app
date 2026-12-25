@@ -1,0 +1,304 @@
+/* VetECG Auto Recognition v0.1: offline, unvalidated image trace reconstruction.
+   All wave labels are proposals that require veterinary review. */
+(function(global){
+'use strict';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
+function smooth(values,r){
+ const out=new Float64Array(values.length),sum=new Float64Array(values.length+1);
+ for(let i=0;i<values.length;i++)sum[i+1]=sum[i]+values[i];
+ for(let i=0;i<values.length;i++){const a=Math.max(0,i-r),b=Math.min(values.length,i+r+1);out[i]=(sum[b]-sum[a])/(b-a)}
+ return out;
+}
+function ink(r,g,b){
+ const brightness=.2126*r+.7152*g+.0722*b;
+ const redGrid=(r>g+18&&r>b+17&&r>115)?0.30:0;
+ return Math.max(0,clamp((215-brightness)/160,0,1.25)-redGrid);
+}
+function traceImage(img,box){
+ const width=Math.min(2800,Math.round(box.w)),height=Math.min(240,Math.round(box.h));
+ if(width<100||height<16)throw Error('Select a larger lead-II strip.');
+ const c=document.createElement('canvas');c.width=width;c.height=height;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(img,box.x,box.y,box.w,box.h,0,0,width,height);
+ const rgba=ctx.getImageData(0,0,width,height).data;
+ const prev=new Float32Array(height),next=new Float32Array(height);
+ const left=new Float32Array(height),right=new Float32Array(height);
+ const leftIdx=new Uint16Array(height),rightIdx=new Uint16Array(height);
+ const back=new Uint16Array(width*height),scores=new Float32Array(width*height);
+ const cost=.022;
+ for(let x=0;x<width;x++){
+   const off=x*height;
+   for(let y=0;y<height;y++){const p=(y*width+x)*4;scores[off+y]=ink(rgba[p],rgba[p+1],rgba[p+2])}
+   if(x===0){for(let y=0;y<height;y++)prev[y]=2*scores[y];continue}
+   for(let y=0;y<height;y++){
+     const a=prev[y],b=y>0?left[y-1]-cost:-Infinity;
+     if(a>=b){left[y]=a;leftIdx[y]=y}else{left[y]=b;leftIdx[y]=leftIdx[y-1]}
+   }
+   for(let y=height-1;y>=0;y--){
+     const a=prev[y],b=y<height-1?right[y+1]-cost:-Infinity;
+     if(a>=b){right[y]=a;rightIdx[y]=y}else{right[y]=b;rightIdx[y]=rightIdx[y+1]}
+   }
+   for(let y=0;y<height;y++){
+     const takeLeft=left[y]>=right[y];
+     next[y]=2*scores[off+y]+(takeLeft?left[y]:right[y]);
+     back[off+y]=takeLeft?leftIdx[y]:rightIdx[y];
+   }
+   prev.set(next);
+ }
+ let best=0;for(let y=1;y<height;y++)if(prev[y]>prev[best])best=y;
+ const points=new Array(width);let reliable=0;
+ for(let x=width-1;x>=0;x--){
+   const value=scores[x*height+best];if(value>.34)reliable++;
+   points[x]={x:box.x+(x+.5)*box.w/width,y:box.y+(best+.5)*box.h/height,score:value};
+   if(x>0)best=back[x*height+best];
+ }
+ return {box:Object.assign({},box),points:points,quality:reliable/width,beats:[],edited:false,source:'experimental-local-viterbi'};
+}
+function findWave(y,lo,hi,minHeight){
+ lo=Math.max(1,Math.floor(lo));hi=Math.min(y.length-2,Math.floor(hi));if(hi-lo<12)return null;
+ const sm=smooth(y,Math.max(2,Math.round((hi-lo)/28)));
+ // The baseline estimate uses the region median, not the photograph's center.
+ const base=median(Array.from(sm.slice(lo,hi)).filter((_,j)=>j%3===0));
+ let peak=-1,height=0;
+ for(let i=lo+2;i<hi-2;i++){
+   const h=Math.abs(sm[i]-base);
+   if(h>height){peak=i;height=h}
+ }
+ if(peak<0||height<minHeight)return null;
+ let on=peak,off=peak;
+ while(on>lo&&Math.abs(sm[on]-base)>height*.20)on--;
+ while(off<hi&&Math.abs(sm[off]-base)>height*.20)off++;
+ return {on:on,peak:peak,off:off,height:height};
+}
+function delineate(result,pixelsPerSecond){
+ const y=result.points.map(p=>p.y),n=y.length,step=result.box.w/n;
+ const rate=Math.max(1,pixelsPerSecond/step);
+ const samp=t=>Math.max(1,Math.round(rate*t));
+ const short=smooth(y,samp(.010)),wide=smooth(y,samp(.042));
+ const feature=new Float64Array(n),k=samp(.008);
+ for(let i=k;i<n-k;i++){
+   feature[i]=1.25*Math.abs(short[i+k]-short[i-k])/(2*k)+.33*Math.abs(short[i]-wide[i]);
+ }
+ const env=smooth(feature,Math.max(1,samp(.006)));
+ const sample=[];let maximum=0;
+ for(let i=0;i<n;i++){maximum=Math.max(maximum,env[i]);if(i%5===0)sample.push(env[i])}
+ const m=median(sample),mad=median(sample.map(v=>Math.abs(v-m)));
+ const limit=Math.max(maximum*.27,m+3.4*mad,.13),refractory=samp(.155);
+ const candidates=[];
+ for(let i=refractory;i<n-refractory;i++){
+   if(env[i]<limit||env[i]<env[i-1]||env[i]<=env[i+1])continue;
+   if(candidates.length&&i-candidates[candidates.length-1]<refractory){
+     if(env[i]>env[candidates[candidates.length-1]])candidates[candidates.length-1]=i;
+   }else candidates.push(i);
+ }
+ const beats=[];
+ for(let j=0;j<candidates.length;j++){
+   const center=candidates[j],window=samp(.042);
+   const nearby=y.slice(Math.max(0,center-samp(.20)),Math.min(n,center+samp(.20)));
+   const baseline=median(nearby.filter((_,idx)=>idx%3===0));
+   let r=center,height=0;
+   for(let i=Math.max(0,center-window);i<Math.min(n,center+window);i++){
+     const h=Math.abs(short[i]-baseline);
+     if(h>height){height=h;r=i}
+   }
+   if(height<1.6)continue;
+   const ampLimit=.20*height,energyLimit=env[center]*.13;
+   let qOn=r,qOff=r;
+   while(qOn>Math.max(0,r-samp(.18))&&(Math.abs(short[qOn]-baseline)>ampLimit||env[qOn]>energyLimit))qOn--;
+   while(qOff<Math.min(n-1,r+samp(.20))&&(Math.abs(short[qOff]-baseline)>ampLimit||env[qOff]>energyLimit))qOff++;
+   if(qOff-qOn<samp(.016)){qOn=Math.max(0,r-samp(.023));qOff=Math.min(n-1,r+samp(.035))}
+   const prior=candidates[j-1]||0,next=candidates[j+1]||n-1;
+   const p=findWave(y,Math.max(prior+samp(.07),qOn-samp(.34)),qOn-samp(.023),Math.max(1.7,height*.11));
+   const t=findWave(y,qOff+samp(.028),Math.min(next-samp(.065),qOff+samp(.43)),Math.max(1.8,height*.13));
+   beats.push({pOn:p?p.on:null,pPeak:p?p.peak:null,pOff:p?p.off:null,
+     qOn:qOn,qPeak:r,qOff:qOff,tOn:t?t.on:null,tPeak:t?t.peak:null,tOff:t?t.off:null,
+     quality:result.points[r].score,origin:'auto-candidate'});
+ }
+ return beats;
+}
+global.VetECGAuto={
+ attach(api){
+   const {$,state,calibrated,pxSec,svg,status,repaintOverview,refresh,scheduleAutoSave,pointFromEvent}=api;
+   let data=null,selecting=false,drag=null;
+   const lang=(en,es)=>global.VetLang==='es'?es:en;
+   const panel=document.createElement('section');
+   panel.id='autoPanel';panel.className='multi-panel';
+   panel.hidden=true;
+   panel.innerHTML='<h3 id="autoTitle">Automatic ECG · Experimental</h3>'+
+    '<p class="subtle" id="autoText">Select the whole lead-II strip. The turquoise overlay is the digitized trace; colored dots propose P, QRS and T boundaries.</p>'+
+    '<div class="line" style="gap:6px;margin:9px 0;flex-wrap:wrap">'+
+    '<button id="autoStart" class="primary">⌗ Select lead-II strip</button>'+
+    '<button id="autoWaveEdit">✎ Correct trace</button>'+
+    '<button id="autoFidEdit">◉ Correct waves</button>'+
+    '<button id="autoRedetect">↻ Redetect waves</button>'+
+    '<button id="autoClear">✕ Clear</button></div>'+
+    '<div id="autoSummary" class="tags"></div>'+
+    '<p id="autoFeedback" class="hint">No automatically reconstructed ECG yet.</p>'+
+    '<p class="note">Research prototype, not clinically validated in dogs or cats. The detector proposes but does not diagnose P, QRS, T or arrhythmias. Incorrect or missing waves must be reviewed.</p>';
+   $('viewer').parentElement.insertBefore(panel,$('viewer').nextSibling);
+   const button=document.createElement('button');button.id='qAuto';
+   button.title='Automatically digitize lead II';
+   button.innerHTML='<span>⌁</span><small>Auto</small>';
+   $('ecgQuickRail').insertBefore(button,$('ecgQuickRail').firstChild);
+   const css=document.createElement('style');css.textContent=
+    '#autoPanel{border-color:#278a91}#autoPanel .line button{flex:1;min-width:110px;font-size:12px}'+
+    '#autoPanel button.active{background:#176e78;border-color:#5bf0e8}'+
+    '#autoSummary{margin-top:8px}#autoFeedback{min-height:20px;line-height:1.55}'+
+    '@media(max-width:850px){body.ecg-loaded #ecgQuickRail{top:48%;gap:3px;padding:4px 2px;width:55px}'+
+    'body.ecg-loaded #ecgQuickRail button{height:45px;min-height:45px;font-size:18px}'+
+    '#autoPanel .line button{min-width:calc(50% - 6px)}}';
+   document.head.append(css);
+   const feedback=t=>$('autoFeedback').textContent=t;
+   function getPoint(i){return data&&data.points[clamp(Math.round(i),0,data.points.length-1)]}
+   function summary(){
+     $('autoPanel').hidden=!(state.image);
+     button.disabled=!calibrated();
+     ['autoWaveEdit','autoFidEdit','autoRedetect','autoClear'].forEach(id=>$(id).disabled=!data);
+     $('autoWaveEdit').classList.toggle('active',state.mode==='autoTraceEdit');
+     $('autoFidEdit').classList.toggle('active',state.mode==='autoFidEdit');
+     $('autoStart').textContent=lang('⌗ Select lead-II strip','⌗ Seleccionar franja de II');
+     $('autoWaveEdit').textContent=lang('✎ Correct trace','✎ Corregir señal');
+     $('autoFidEdit').textContent=lang('◉ Correct waves','◉ Corregir ondas');
+     $('autoRedetect').textContent=lang('↻ Redetect waves','↻ Redetectar ondas');
+     $('autoClear').textContent=lang('✕ Clear','✕ Borrar');
+     $('autoTitle').textContent=lang('Automatic ECG · Experimental','ECG automático · Experimental');
+     $('autoText').textContent=lang('Select a complete lead-II strip. Turquoise is the reconstructed trace; dots indicate candidate P, QRS and T boundaries.',
+       'Selecciona toda una franja de II. Turquesa es la señal reconstruida; los puntos indican posibles límites de P, QRS y T.');
+     $('autoSummary').replaceChildren();if(!data)return;
+     const beats=data.beats,ps=pxSec()||1;
+     const rr=[];for(let i=1;i<beats.length;i++)rr.push((beats[i].qPeak-beats[i-1].qPeak)*data.box.w/data.points.length/ps);
+     const mean=rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:null;
+     const items=[lang('Trace pixels','Píxeles trazados')+': '+data.points.length,
+       lang('QRS candidates','Candidatos QRS')+': '+beats.length,
+       'P: '+beats.filter(b=>b.pPeak!=null).length+'/'+beats.length,
+       'T: '+beats.filter(b=>b.tPeak!=null).length+'/'+beats.length,
+       lang('Ink tracking quality','Calidad del seguimiento')+': '+(100*data.quality).toFixed(0)+'%',
+       mean?lang('Candidate rate','Frecuencia candidata')+': '+(60/mean).toFixed(1)+' bpm':lang('RR unavailable','RR no disponible')];
+     for(const item of items){const p=document.createElement('span');p.className='pill';p.textContent=item;$('autoSummary').appendChild(p)}
+   }
+   function render(root,lw){
+     if(!data)return;
+     const pts=data.points,stride=Math.max(1,Math.floor(pts.length/1600)),path=[];
+     for(let i=0;i<pts.length;i+=stride)path.push((i?'L':'M')+pts[i].x.toFixed(2)+' '+pts[i].y.toFixed(2));
+     const last=pts[pts.length-1];path.push('L'+last.x.toFixed(2)+' '+last.y.toFixed(2));
+     svg('path',{d:path.join(' '),fill:'none',stroke:'#00d8cc','stroke-opacity':'.80',
+       'stroke-width':Math.max(2,lw*2),'stroke-linecap':'round','pointer-events':'none'},root);
+     const colors={p:'#95e098',q:'#ffd078',t:'#93b5ff'};
+     const fields=[['pOn','p',false],['pPeak','p',true],['pOff','p',false],
+       ['qOn','q',false],['qPeak','q',true],['qOff','q',false],
+       ['tOn','t',false],['tPeak','t',true],['tOff','t',false]];
+     for(let bi=0;bi<data.beats.length;bi++){
+       const beat=data.beats[bi];
+       for(const entry of fields){
+         const key=entry[0],value=beat[key];if(value==null)continue;
+         const p=getPoint(value);if(!p)continue;
+         svg('circle',{cx:p.x,cy:p.y,r:(entry[2]?4.2:2.7)*lw,
+           fill:colors[entry[1]],'fill-opacity':'.86',stroke:'#123242','stroke-width':.8*lw,
+           'data-auto-beat':bi,'data-auto-field':key,
+           'pointer-events':state.mode==='autoFidEdit'?'all':'none'},root);
+         if(entry[2]){
+           const t=svg('text',{x:p.x,y:p.y-9*lw,'text-anchor':'middle',fill:colors[entry[1]],
+             'font-size':11*lw,'font-weight':700,'pointer-events':'none'},root);
+           t.textContent=entry[1]==='q'?'QRS':entry[1].toUpperCase();
+         }
+       }
+     }
+   }
+   function nearest(x){return clamp(Math.round((x-data.box.x)/data.box.w*(data.points.length-1)),0,data.points.length-1)}
+   function correctTrace(p){
+     const idx=nearest(p.x),samples=data.points,dy=clamp(p.y-samples[idx].y,-data.box.h*.3,data.box.h*.3);
+     const spread=Math.max(3,Math.round(.012*(pxSec()||1)*samples.length/data.box.w));
+     for(let i=Math.max(0,idx-spread);i<Math.min(samples.length,idx+spread+1);i++){
+       const weight=Math.exp(-.5*Math.pow((i-idx)/(spread*.5),2));
+       samples[i].y=clamp(samples[i].y+dy*weight,data.box.y,data.box.y+data.box.h);
+     }
+     data.edited=true;repaintOverview();
+   }
+   function down(event,p){
+     if(!data)return false;
+     const target=event.target.closest('[data-auto-field]');
+     if(state.mode==='autoFidEdit'&&target){
+       event.preventDefault();event.stopPropagation();
+       drag={kind:'fid',beat:Number(target.dataset.autoBeat),field:target.dataset.autoField};
+       $('overview').setPointerCapture(event.pointerId);return true;
+     }
+     if(state.mode==='autoTraceEdit'&&p.x>=data.box.x&&p.x<=data.box.x+data.box.w&&
+       p.y>=data.box.y&&p.y<=data.box.y+data.box.h){
+       event.preventDefault();event.stopPropagation();
+       drag={kind:'trace'};$('overview').setPointerCapture(event.pointerId);correctTrace(p);return true;
+     }
+     return false;
+   }
+   function move(event,p){
+     if(!drag)return false;if(!p)return true;
+     if(drag.kind==='trace')correctTrace(p);
+     else{
+       const b=data.beats[drag.beat];if(b){b[drag.field]=nearest(p.x);b.origin='manually-corrected'}
+       repaintOverview();
+     }
+     return true;
+   }
+   function up(){
+     if(!drag)return false;drag=null;summary();scheduleAutoSave();return true;
+   }
+   function start(){
+     if(!calibrated()){feedback(lang('Calibrate 5 mm first.','Primero calibra 5 mm.'));return}
+     if($('lead').value!=='II'){
+       feedback(lang('Select lead II before drawing a region.','Selecciona la derivación II antes de recuadrar.'));return;
+     }
+     selecting=true;state.mode='box';
+     const msg=lang('Draw a rectangle around an entire lead-II strip, including its baseline.',
+       'Recuadra una franja completa de la derivación II, incluida su línea isoeléctrica.');
+     status(msg);feedback(msg);repaintOverview();
+   }
+   function process(box){
+     selecting=false;state.mode='none';
+     feedback(lang('Tracing ECG ink locally...','Reconstruyendo el trazado localmente...'));
+     setTimeout(()=>{
+       try{
+         data=traceImage(state.image,box);
+         data.beats=delineate(data,pxSec());
+         repaintOverview();summary();
+         feedback(data.quality<.35?
+           lang('LOW QUALITY: possible grid tracking. Try a tighter lead-II crop or better image.',
+             'CALIDAD BAJA: podría estar siguiendo la cuadrícula. Prueba otro recorte o fotografía.'):
+           lang('Review turquoise waveform and every P/QRS/T proposal. Use correction buttons as needed.',
+             'Revisa la señal turquesa y los candidatos P/QRS/T. Corrige el trazado o las ondas cuando sea necesario.'));
+         status(lang('Experimental detection ready; verify all waves.',
+           'Detección experimental terminada; verifica todas las ondas.'));
+       }catch(error){data=null;summary();feedback(String(error.message||error))}
+     },30);
+   }
+   button.onclick=start;$('autoStart').onclick=start;
+   $('autoWaveEdit').onclick=()=>{
+     state.mode=state.mode==='autoTraceEdit'?'none':'autoTraceEdit';summary();repaintOverview();
+     feedback(lang('Drag turquoise trace onto original ink; redetect waves after corrections.',
+       'Arrastra la señal turquesa hacia el trazado original; después redetecta las ondas.'));
+   };
+   $('autoFidEdit').onclick=()=>{
+     state.mode=state.mode==='autoFidEdit'?'none':'autoFidEdit';summary();repaintOverview();
+     feedback(lang('Drag colored wave dots horizontally to correct onset, peak, end.',
+       'Arrastra los puntos de las ondas horizontalmente para corregir sus límites y picos.'));
+   };
+   $('autoRedetect').onclick=()=>{
+     if(!data)return;data.beats=delineate(data,pxSec());
+     summary();repaintOverview();scheduleAutoSave();
+     feedback(lang('Wave candidates recalculated; earlier manual annotations were replaced.',
+       'Ondas recalculadas; las correcciones anteriores de las marcas se han reemplazado.'));
+   };
+   $('autoClear').onclick=()=>{
+     data=null;selecting=false;drag=null;
+     if(['autoTraceEdit','autoFidEdit'].includes(state.mode))state.mode='none';
+     summary();repaintOverview();scheduleAutoSave();
+     feedback(lang('Automatic overlay cleared; manual annotations preserved.',
+       'Se ha eliminado la superposición automática; se conservan las marcas manuales.'));
+   };
+   summary();
+   return {get selecting(){return selecting},process:process,render:render,summary:summary,down:down,move:move,up:up,
+     reset(){data=null;selecting=false;drag=null;summary()},
+     serialize(){return data?JSON.parse(JSON.stringify(data)):null},
+     restore(value){data=value&&Array.isArray(value.points)?value:null;summary()}};
+ }
+};
+})(window);
