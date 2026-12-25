@@ -131,7 +131,8 @@ global.VetECGAuto={
     '<button id="autoStart" class="primary">⌗ Select lead-II strip</button>'+
     '<button id="autoWaveEdit">✎ Correct trace</button>'+
     '<button id="autoFidEdit">◉ Correct waves</button>'+
-    '<button id="autoRedetect">↻ Redetect waves</button>'+
+    '<button id="autoRedetect">↻ Redetect waves</button>'+ 
+    '<button id="autoReference">◎ Use manual reference</button>'+
     '<button id="autoClear">✕ Clear</button></div>'+
     '<div id="autoSummary" class="tags"></div>'+
     '<p id="autoFeedback" class="hint">No automatically reconstructed ECG yet.</p>'+
@@ -155,12 +156,14 @@ global.VetECGAuto={
      $('autoPanel').hidden=!(state.image);
      button.disabled=!calibrated();
      ['autoWaveEdit','autoFidEdit','autoRedetect','autoClear'].forEach(id=>$(id).disabled=!data);
+     $('autoReference').disabled=!data||!state.marks.some(m=>m.confirmed&&m.type==='pqrst'&&m.lead==='II');
      $('autoWaveEdit').classList.toggle('active',state.mode==='autoTraceEdit');
      $('autoFidEdit').classList.toggle('active',state.mode==='autoFidEdit');
      $('autoStart').textContent=lang('⌗ Select lead-II strip','⌗ Seleccionar franja de II');
      $('autoWaveEdit').textContent=lang('✎ Correct trace','✎ Corregir señal');
      $('autoFidEdit').textContent=lang('◉ Correct waves','◉ Corregir ondas');
      $('autoRedetect').textContent=lang('↻ Redetect waves','↻ Redetectar ondas');
+     $('autoReference').textContent=lang('◎ Use manual P–QRS–T','◎ Usar P–QRS–T manual');
      $('autoClear').textContent=lang('✕ Clear','✕ Borrar');
      $('autoTitle').textContent=lang('Automatic ECG · Experimental','ECG automático · Experimental');
      $('autoText').textContent=lang('Select a complete lead-II strip. Turquoise is the reconstructed trace; dots indicate candidate P, QRS and T boundaries.',
@@ -286,6 +289,66 @@ global.VetECGAuto={
      summary();repaintOverview();scheduleAutoSave();
      feedback(lang('Wave candidates recalculated; earlier manual annotations were replaced.',
        'Ondas recalculadas; las correcciones anteriores de las marcas se han reemplazado.'));
+   };
+
+   $('autoReference').onclick=()=>{
+     if(!data)return;
+     const ref=state.marks.find(m=>m.confirmed&&m.type==='pqrst'&&m.lead==='II'&&
+       m.x>=data.box.x&&m.x<=data.box.x+data.box.w);
+     if(!ref){
+       feedback(lang('Confirm a manual P–QRS–T within the selected lead-II strip first.',
+         'Primero confirma un P–QRS–T manual en esta franja de derivación II.'));return;
+     }
+     const step=data.box.w/data.points.length,pps=pxSec()||1;
+     const samplesPerSecond=pps/step;
+     const s=t=>Math.max(1,Math.round(t*samplesPerSecond));
+     const rp=ref.p||{},qx=ref.x+(rp.pW+rp.gap+rp.qW*.44)*pps;
+     const referenceIndex=nearest(qx);
+     const y=data.points.map(p=>p.y);
+     const sampleOffsets=[];
+     for(let sec=-.25;sec<=.37;sec+=.012)sampleOffsets.push(Math.round(sec*samplesPerSecond));
+     const vector=(idx)=>sampleOffsets.map(d=>y[clamp(idx+d,0,y.length-1)]);
+     const reference=vector(referenceIndex),norm=a=>{
+       const mu=a.reduce((x,v)=>x+v,0)/a.length;
+       const centered=a.map(v=>v-mu);
+       const mag=Math.sqrt(centered.reduce((x,v)=>x+v*v,0));
+       return mag>1?centered.map(v=>v/mag):null;
+     };
+     const refNorm=norm(reference);
+     if(!refNorm){
+       feedback(lang('The reference waveform is too flat to compare.',
+         'El complejo de referencia tiene amplitud insuficiente para compararlo.'));return;
+     }
+     const shiftField=(beat,field,predicted,tol)=>{
+       if(beat[field]==null||!Number.isFinite(predicted))return false;
+       if(Math.abs(beat[field]-predicted)>tol)return false;
+       beat[field]=clamp(Math.round(predicted),0,y.length-1);return true;
+     };
+     // Similar beats retain independent P/T absence decisions: no wave is invented.
+     let matched=0,corrected=0;
+     for(const beat of data.beats){
+       const wave=norm(vector(beat.qPeak));if(!wave)continue;
+       const corr=refNorm.reduce((sum,v,i)=>sum+v*wave[i],0);
+       if(corr<.82)continue;
+       matched++;beat.referenceCorrelation=Math.round(corr*100)/100;
+       const offset=beat.qPeak-referenceIndex;
+       const expected=(secs)=>nearest(ref.x+secs*pps)+offset;
+       const boundaries={
+         pOn:expected(0),pPeak:expected(rp.pW*.47),pOff:expected(rp.pW),
+         qOn:expected(rp.pW+rp.gap),qOff:expected(rp.pW+rp.gap+rp.qW),
+         tOn:expected(rp.pW+rp.gap+rp.qW+rp.st),
+         tPeak:expected(rp.pW+rp.gap+rp.qW+rp.st+rp.tW*.5),
+         tOff:expected(rp.pW+rp.gap+rp.qW+rp.st+rp.tW)
+       };
+       for(const key of Object.keys(boundaries)){
+         const tolerance=key.startsWith('q')?s(.045):s(.08);
+         if(shiftField(beat,key,boundaries[key],tolerance))corrected++;
+       }
+       beat.origin='reference-assisted; review required';
+     }
+     repaintOverview();summary();scheduleAutoSave();
+     feedback(lang('Reference matched '+matched+' beat(s); '+corrected+' existing boundaries refined. Missing P/T waves were NOT invented. Verify every result.',
+       'Referencia coincidente en '+matched+' latido(s); '+corrected+' límites existentes ajustados. NO se han inventado ondas P/T ausentes. Revisa los resultados.'));
    };
    $('autoClear').onclick=()=>{
      data=null;selecting=false;drag=null;
