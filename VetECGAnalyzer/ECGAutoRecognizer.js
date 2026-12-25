@@ -190,7 +190,7 @@ function delineate(result,pixelsPerSecond){
 global.VetECGAuto={
  attach(api){
    const {$,state,calibrated,pxSec,svg,status,repaintOverview,refresh,scheduleAutoSave,pointFromEvent}=api;
-   let data=null,selecting=false,drag=null,pickedColor=null;
+   let data=null,selecting=false,drag=null,pickedColor=null,roi=null,processing=false,scan=null,jobVersion=0;
    const lang=(en,es)=>global.VetLang==='es'?es:en;
    const panel=document.createElement('section');
    panel.id='autoPanel';panel.className='multi-panel';
@@ -199,6 +199,10 @@ global.VetECGAuto={
     '<p class="subtle" id="autoText">Select the whole lead-II strip. The turquoise overlay is the digitized trace; colored dots propose P, QRS and T boundaries.</p>'+
     '<div class="line" style="gap:6px;margin:9px 0;flex-wrap:wrap">'+
     '<button id="autoStart" class="primary">⌗ Select lead-II strip</button>'+ 
+    '<button id="autoDetect" class="primary" disabled>◉ Detect signal</button>'+ 
+    '<button id="autoConfirmSignal" disabled>✓ Confirm signal</button>'+ 
+    '<button id="autoDetectWaves" disabled>⌁ Detect P/QRS/T</button>'+ 
+    '<button id="autoConfirmWaves" disabled>✓ Confirm waves</button>'+  
     '<button id="autoInk">◉ Pick trace colour</button>'+ 
     '<button id="autoWaveEdit">✎ Correct trace</button>'+
     '<button id="autoFidEdit">◉ Correct waves</button>'+
@@ -216,6 +220,11 @@ global.VetECGAuto={
    const mini=document.createElement('nav');mini.id='autoMiniBar';mini.setAttribute('aria-label','Waveform correction tools');
    mini.innerHTML='<button id="autoMiniTrace">✎ Trace</button><button id="autoMiniWaves">◉ P/QRS/T</button><button id="autoMiniRedetect">↻</button>';
    $('viewer').parentElement.insertBefore(mini,$('viewer').nextSibling);
+   const guide=document.createElement('section');
+   guide.id='autoGuide';guide.hidden=true;guide.setAttribute('role','group');
+   guide.innerHTML='<div class="auto-guide-message"><strong id="autoGuideStep"></strong><span id="autoGuideText"></span></div>'+
+     '<button id="autoGuideAction" class="primary" type="button"></button>';
+   $('viewer').parentElement.insertBefore(guide,$('viewer'));
    $('autoMiniTrace').onclick=()=>$('autoWaveEdit').click();
    $('autoMiniWaves').onclick=()=>$('autoFidEdit').click();
    $('autoMiniRedetect').onclick=()=>$('autoRedetect').click();
@@ -224,6 +233,20 @@ global.VetECGAuto={
     '#autoPanel button.active{background:#176e78;border-color:#5bf0e8}'+
     '#autoSummary{margin-top:8px}#autoFeedback{min-height:20px;line-height:1.55}'+
     '#autoMiniBar{display:none}'+
+    '#autoGuide[hidden]{display:none!important}'+
+    '#autoGuide{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0;padding:7px 9px;'+
+    'background:#103842;border:1px solid #2a898c;border-radius:10px;min-height:44px}'+
+    '#autoGuide .auto-guide-message{display:grid;min-width:0;gap:2px;line-height:1.26}'+
+    '#autoGuideStep{font-size:11px;color:#7af7e5}#autoGuideText{font-size:12px;color:#e3fcfc}'+
+    '#autoGuideAction{flex:none;padding:7px 9px;font-size:12px;min-height:35px;max-width:45%;font-weight:650}'+
+    '.auto-scan-beacon{animation:autoScanFlash .68s ease-in-out infinite alternate;'+
+    'filter:drop-shadow(0 0 6px #67ffeb);pointer-events:none}'+
+    '@keyframes autoScanFlash{from{opacity:.15}to{opacity:1}}'+
+    '@media(prefers-reduced-motion:reduce){.auto-scan-beacon{animation:none;opacity:.85}}'+
+    '@media(max-width:850px){body.ecg-loaded #viewer{height:calc(100dvh - 194px)}'+
+    'body.ecg-loaded #ecgFocusHint{display:none}#autoGuide{padding:5px 7px;margin:3px 0;min-height:48px}'+
+    '#autoGuideStep{font-size:10px}#autoGuideText{font-size:11px}'+
+    '#autoGuideAction{min-height:39px;font-size:11px;max-width:41%}}'+
     '#autoMiniBar button.active{border-color:#5bf0e8;background:#176e78}'+
     '@media(max-width:850px){body.ecg-loaded #autoMiniBar.visible{display:flex;position:fixed;left:8px;right:75px;'+
     'bottom:calc(18px + env(safe-area-inset-bottom));z-index:44;align-items:center;gap:4px;'+
