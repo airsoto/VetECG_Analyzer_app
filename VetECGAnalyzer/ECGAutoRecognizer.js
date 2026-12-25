@@ -144,10 +144,23 @@ global.VetECGAuto={
    button.title='Automatically digitize lead II';
    button.innerHTML='<span>⌁</span><small>Auto</small>';
    $('ecgQuickRail').insertBefore(button,$('ecgQuickRail').firstChild);
+   const mini=document.createElement('nav');mini.id='autoMiniBar';mini.setAttribute('aria-label','Waveform correction tools');
+   mini.innerHTML='<button id="autoMiniTrace">✎ Trace</button><button id="autoMiniWaves">◉ P/QRS/T</button><button id="autoMiniRedetect">↻</button>';
+   $('viewer').parentElement.insertBefore(mini,$('viewer').nextSibling);
+   $('autoMiniTrace').onclick=()=>$('autoWaveEdit').click();
+   $('autoMiniWaves').onclick=()=>$('autoFidEdit').click();
+   $('autoMiniRedetect').onclick=()=>$('autoRedetect').click();
    const css=document.createElement('style');css.textContent=
     '#autoPanel{border-color:#278a91}#autoPanel .line button{flex:1;min-width:110px;font-size:12px}'+
     '#autoPanel button.active{background:#176e78;border-color:#5bf0e8}'+
     '#autoSummary{margin-top:8px}#autoFeedback{min-height:20px;line-height:1.55}'+
+    '#autoMiniBar{display:none}'+
+    '#autoMiniBar button.active{border-color:#5bf0e8;background:#176e78}'+
+    '@media(max-width:850px){body.ecg-loaded #autoMiniBar.visible{display:flex;position:fixed;left:8px;right:75px;'+
+    'bottom:calc(18px + env(safe-area-inset-bottom));z-index:44;align-items:center;gap:4px;'+
+    'border:1px solid #347e84;border-radius:12px;padding:4px;background:#102d3ce8;backdrop-filter:blur(12px)}'+
+    '#autoMiniBar button{font-size:11px;padding:5px 7px;min-height:38px;flex:1;white-space:nowrap}'+
+    '#autoMiniBar button:last-child{flex:0 0 42px}}'+
     '@media(max-width:850px){body.ecg-loaded #ecgQuickRail{top:48%;gap:3px;padding:4px 2px;width:55px}'+
     'body.ecg-loaded #ecgQuickRail button{height:45px;min-height:45px;font-size:18px}'+
     '#autoPanel .line button{min-width:calc(50% - 6px)}}';
@@ -160,6 +173,11 @@ global.VetECGAuto={
      ['autoWaveEdit','autoFidEdit','autoRedetect','autoClear'].forEach(id=>$(id).disabled=!data);
      $('autoReference').disabled=!data||!state.marks.some(m=>m.confirmed&&m.type==='pqrst'&&m.lead==='II');
      $('autoWaveEdit').classList.toggle('active',state.mode==='autoTraceEdit');
+     mini.classList.toggle('visible',!!data);
+     $('autoMiniTrace').textContent=lang('✎ Trace','✎ Señal');
+     $('autoMiniWaves').textContent=lang('◉ Waves','◉ Ondas');
+     $('autoMiniTrace').classList.toggle('active',state.mode==='autoTraceEdit');
+     $('autoMiniWaves').classList.toggle('active',state.mode==='autoFidEdit');
      $('autoFidEdit').classList.toggle('active',state.mode==='autoFidEdit');
      $('autoStart').textContent=lang('⌗ Select lead-II strip','⌗ Seleccionar franja de II');
      $('autoWaveEdit').textContent=lang('✎ Correct trace','✎ Corregir señal');
@@ -190,6 +208,8 @@ global.VetECGAuto={
      svg('path',{d:path.join(' '),fill:'none',stroke:'#00d8cc','stroke-opacity':'.80',
        'stroke-width':Math.max(2,lw*2),'stroke-linecap':'round','pointer-events':'none'},root);
      const colors={p:'#95e098',q:'#ffd078',t:'#93b5ff'};
+     const displayScale=Math.max(.07,(state.scale||1)*(state.zoom||1));
+     const touchScale=clamp(1/displayScale,1,16);
      const fields=[['pOn','p',false],['pPeak','p',true],['pOff','p',false],
        ['qOn','q',false],['qPeak','q',true],['qOff','q',false],
        ['tOn','t',false],['tPeak','t',true],['tOff','t',false]];
@@ -198,13 +218,18 @@ global.VetECGAuto={
        for(const entry of fields){
          const key=entry[0],value=beat[key];if(value==null)continue;
          const p=getPoint(value);if(!p)continue;
-         svg('circle',{cx:p.x,cy:p.y,r:(entry[2]?4.2:2.7)*lw,
+         svg('circle',{cx:p.x,cy:p.y,r:(entry[2]?4.2:2.7)*lw*touchScale,
            fill:colors[entry[1]],'fill-opacity':'.86',stroke:'#123242','stroke-width':.8*lw,
            'data-auto-beat':bi,'data-auto-field':key,
-           'pointer-events':state.mode==='autoFidEdit'?'all':'none'},root);
+           'pointer-events':'none'},root);
+         if(state.mode==='autoFidEdit'){
+           svg('circle',{cx:p.x,cy:p.y,r:Math.max(14*lw*touchScale,7*lw),
+             fill:'transparent','data-auto-beat':bi,'data-auto-field':key,
+             'pointer-events':'all'},root);
+         }
          if(entry[2]){
-           const t=svg('text',{x:p.x,y:p.y-9*lw,'text-anchor':'middle',fill:colors[entry[1]],
-             'font-size':11*lw,'font-weight':700,'pointer-events':'none'},root);
+           const t=svg('text',{x:p.x,y:p.y-9*lw*touchScale,'text-anchor':'middle',fill:colors[entry[1]],
+             'font-size':11*lw*touchScale,'font-weight':700,'pointer-events':'none'},root);
            t.textContent=entry[1]==='q'?'QRS':entry[1].toUpperCase();
          }
        }
