@@ -259,19 +259,96 @@ global.VetECGAuto={
    document.head.append(css);
    const feedback=t=>$('autoFeedback').textContent=t;
    function getPoint(i){return data&&data.points[clamp(Math.round(i),0,data.points.length-1)]}
+
+   /** One actionable instruction at a time; always visible above the ECG image. */
+   function syncGuide(){
+     guide.hidden=!state.image;
+     if(!state.image)return;
+     let number=0,title='',message='',action=null,label='',disabled=false;
+     if(!calibrated()){
+       number=2;title=lang('Calibrate 5 mm','Calibra 5 mm');
+       message=lang('Zoom in if needed. Tap two vertical grid lines exactly 5 mm apart.',
+         'Amplía si lo necesitas y toca dos líneas verticales de la retícula separadas 5 mm.');
+       action='calibrate';label=lang('Calibrate','Calibrar');
+     }else if(processing){
+       number=5;title=lang('Reading the ECG signal','Analizando la señal ECG');
+       const percent=Math.round((scan?.fraction||0)*10)*10;
+       message=lang('Flashing lights follow the ink while its path is reconstructed. '+percent+'% complete.',
+         'Las luces intermitentes siguen la tinta mientras se reconstruye el trazado. '+percent+'% completado.');
+       label=lang('● Analyzing','● Analizando');disabled=true;
+     }else if(selecting){
+       number=3;title=lang('Select lead-II strip','Selecciona la franja II');
+       message=lang('Drag a rectangle around the entire strip, including the baseline.',
+         'Arrastra un recuadro que abarque toda la franja, incluida la línea isoeléctrica.');
+     }else if(!roi&&!data){
+       number=3;title=lang('Choose lead II','Selecciona derivación II');
+       message=lang('Check the lead selector, then mark the strip to analyze.',
+         'Comprueba la derivación y delimita la franja que quieres analizar.');
+       action='autoStart';label=lang('Select strip','Recuadrar');
+     }else if(!data){
+       number=4;title=lang('Ready to detect the signal','Listo para detectar la señal');
+       message=lang('Optional: pick the ink colour. Then press Detect signal.',
+         'Opcional: selecciona el color del trazado. Después pulsa Detectar señal.');
+       action='autoDetect';label=lang('Detect signal','Detectar señal');
+     }else if(!data.signalConfirmed){
+       number=5;title=lang('Review the turquoise trace','Revisa la línea turquesa');
+       message=lang('If the trace is wrong, use Correct trace or Pick ink colour. Confirm only when it follows the original.',
+         'Si se desvía, utiliza Corregir señal o Elegir color. Confirma cuando coincida con el original.');
+       action='autoConfirmSignal';label=lang('Confirm signal','Confirmar señal');
+     }else if(!data.wavesAnalyzed){
+       number=6;title=lang('Detect P, QRS and T','Detecta P, QRS y T');
+       message=lang('The trace is confirmed. Now locate wave onsets, peaks and offsets.',
+         'La señal está confirmada. Ahora localiza el comienzo, pico y final de cada onda.');
+       action='autoDetectWaves';label=lang('Detect waves','Detectar ondas');
+     }else if(!data.wavesConfirmed){
+       number=7;title=lang('Correct detected waves','Corrige las ondas detectadas');
+       message=lang('Review every P/QRS/T marker. Drag incorrect limits; use a manual reference if necessary.',
+         'Revisa todos los puntos P/QRS/T. Corrige los límites y usa un complejo modelo si hace falta.');
+       action='autoConfirmWaves';label=lang('Confirm waves','Confirmar ondas');
+     }else{
+       number=8;title=lang('Measurements ready for review','Mediciones listas para revisar');
+       message=lang('Review provisional durations and heart rate; these results are not clinically validated.',
+         'Revisa las duraciones y frecuencia provisionales; no son resultados validados clínicamente.');
+       action='summary';label=lang('View measurements','Ver mediciones');
+     }
+     $('autoGuideStep').textContent=number+'/8 · '+title;
+     $('autoGuideText').textContent=message;
+     const c=$('autoGuideAction');
+     c.hidden=!action&&!disabled;
+     c.disabled=disabled;
+     c.textContent=label;
+     c.onclick=action==='summary'?()=>$('autoPanel').scrollIntoView({block:'start',behavior:'smooth'}):
+       action?()=>$(action)?.click():null;
+   }
+
    function summary(){
      $('autoPanel').hidden=!(state.image);
-     button.disabled=!calibrated();
-     ['autoWaveEdit','autoFidEdit','autoRedetect','autoClear'].forEach(id=>$(id).disabled=!data);
-     $('autoReference').disabled=!data||!state.marks.some(m=>m.confirmed&&m.type==='pqrst'&&m.lead==='II');
+     button.disabled=!calibrated()||processing;
+     $('autoStart').disabled=!calibrated()||processing;
+     $('autoInk').disabled=!state.image||processing;
+     $('autoDetect').disabled=!roi||!calibrated()||processing;
+     $('autoConfirmSignal').disabled=!data||processing;
+     $('autoDetectWaves').disabled=!data||!data.signalConfirmed||processing;
+     $('autoConfirmWaves').disabled=!data?.wavesAnalyzed||processing;
+     $('autoWaveEdit').disabled=!data||processing;
+     $('autoFidEdit').disabled=!data?.wavesAnalyzed||processing;
+     $('autoRedetect').disabled=!data?.signalConfirmed||processing;
+     $('autoClear').disabled=(!data&&!roi)||processing;
+     $('autoReference').disabled=!data?.wavesAnalyzed||processing||!state.marks.some(m=>m.confirmed&&m.type==='pqrst'&&m.lead==='II');
      $('autoWaveEdit').classList.toggle('active',state.mode==='autoTraceEdit');
-     mini.classList.toggle('visible',!!data);
+     mini.classList.toggle('visible',!!data&&!processing);
+     $('autoMiniWaves').disabled=!data?.wavesAnalyzed||processing;
+     $('autoMiniRedetect').disabled=!data?.signalConfirmed||processing;
      $('autoMiniTrace').textContent=lang('✎ Trace','✎ Señal');
      $('autoMiniWaves').textContent=lang('◉ Waves','◉ Ondas');
      $('autoMiniTrace').classList.toggle('active',state.mode==='autoTraceEdit');
      $('autoMiniWaves').classList.toggle('active',state.mode==='autoFidEdit');
      $('autoFidEdit').classList.toggle('active',state.mode==='autoFidEdit');
      $('autoStart').textContent=lang('⌗ Select lead-II strip','⌗ Seleccionar franja de II');
+     $('autoDetect').textContent=lang('◉ Detect signal','◉ Detectar señal');
+     $('autoConfirmSignal').textContent=lang('✓ Confirm signal','✓ Confirmar señal');
+     $('autoDetectWaves').textContent=lang('⌁ Detect P/QRS/T','⌁ Detectar P/QRS/T');
+     $('autoConfirmWaves').textContent=lang('✓ Confirm waves','✓ Confirmar ondas');
      $('autoWaveEdit').textContent=lang('✎ Correct trace','✎ Corregir señal');
      $('autoInk').textContent=lang('◉ Pick trace colour','◉ Elegir color de señal');
      $('autoFidEdit').textContent=lang('◉ Correct waves','◉ Corregir ondas');
@@ -281,7 +358,9 @@ global.VetECGAuto={
      $('autoTitle').textContent=lang('Automatic ECG · Experimental','ECG automático · Experimental');
      $('autoText').textContent=lang('Select a complete lead-II strip. Turquoise is the reconstructed trace; dots indicate candidate P, QRS and T boundaries.',
        'Selecciona toda una franja de II. Turquesa es la señal reconstruida; los puntos indican posibles límites de P, QRS y T.');
-     $('autoSummary').replaceChildren();if(!data)return;
+     $('autoSummary').replaceChildren();
+     syncGuide();
+     if(!data)return;
      const beats=data.beats,ps=pxSec()||1;
      const rr=[];for(let i=1;i<beats.length;i++)rr.push((beats[i].qPeak-beats[i-1].qPeak)*data.box.w/data.points.length/ps);
      const mean=rr.length?rr.reduce((a,b)=>a+b,0)/rr.length:null;
@@ -294,6 +373,8 @@ global.VetECGAuto={
        return vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(3)+' s (n='+vals.length+')':'—';
      };
      const items=[lang('Trace pixels','Píxeles trazados')+': '+data.points.length,
+       lang('Signal','Señal')+': '+(data.signalConfirmed?
+         lang('confirmed','confirmada'):lang('needs review','pendiente de revisión')),
        lang('QRS candidates','Candidatos QRS')+': '+beats.length,
        'P: '+beats.filter(b=>b.pPeak!=null).length+'/'+beats.length,
        'T: '+beats.filter(b=>b.tPeak!=null).length+'/'+beats.length,
@@ -304,7 +385,7 @@ global.VetECGAuto={
        'QRS: '+candidateSeconds('qOn','qOff'),
        'QT: '+candidateSeconds('qOn','tOff'),
        'T: '+candidateSeconds('tOn','tOff')];
-     for(const item of items){const p=document.createElement('span');p.className='pill';p.textContent=item;$('autoSummary').appendChild(p)}
+     for(const item of (data.wavesAnalyzed?items:items.slice(0,2).concat(items.filter(x=>x.startsWith(lang('Ink tracking quality','Calidad del seguimiento')))))){const p=document.createElement('span');p.className='pill';p.textContent=item;$('autoSummary').appendChild(p)}
    }
    function render(root,lw){
      if(!data)return;
