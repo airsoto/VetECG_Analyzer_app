@@ -270,6 +270,10 @@ global.VetECGAuto={
        message=lang('Zoom in if needed. Tap two vertical grid lines exactly 5 mm apart.',
          'Amplía si lo necesitas y toca dos líneas verticales de la retícula separadas 5 mm.');
        action='calibrate';label=lang('Calibrate','Calibrar');
+     }else if(state.mode==='autoPickColor'){
+       number=4;title=lang('Pick ECG ink colour','Selecciona el color del ECG');
+       message=lang('Tap a dark point on the ECG trace, avoiding grid lines.',
+         'Toca un punto oscuro de la línea ECG, evitando la cuadrícula.');
      }else if(processing){
        number=5;title=lang('Reading the ECG signal','Analizando la señal ECG');
        const percent=Math.round((scan?.fraction||0)*10)*10;
@@ -457,7 +461,8 @@ global.VetECGAuto={
        const weight=Math.exp(-.5*Math.pow((i-idx)/(spread*.5),2));
        samples[i].y=clamp(samples[i].y+dy*weight,data.box.y,data.box.y+data.box.h);
      }
-     data.edited=true;repaintOverview();
+     data.edited=true;data.signalConfirmed=false;data.wavesAnalyzed=false;
+     data.wavesConfirmed=false;data.beats=[];repaintOverview();
    }
    function down(event,p){
      if(state.mode==='autoPickColor'&&state.image){
@@ -468,9 +473,11 @@ global.VetECGAuto={
        const pix=context.getImageData(0,0,5,5).data;
        pickedColor=[pix[48],pix[49],pix[50]];
        state.mode='none';
-       feedback(lang('Trace color selected. Reconstructing with this ink color.',
-         'Color del trazado seleccionado. Reconstruyendo con ese color.'));
-       if(data)process(data.box);else start();
+       feedback(lang('Ink colour saved. Press Detect signal to reconstruct the selected strip.',
+         'Color guardado. Pulsa Detectar señal para reconstruir la franja seleccionada.'));
+       if(data){roi={...data.box};data=null}
+       if(roi){summary();repaintOverview()}
+       else start();
        return true;
      }
      if(!data)return false;
@@ -491,7 +498,7 @@ global.VetECGAuto={
      if(!drag)return false;if(!p)return true;
      if(drag.kind==='trace')correctTrace(p);
      else{
-       const b=data.beats[drag.beat];if(b){b[drag.field]=nearest(p.x);b.origin='manually-corrected'}
+       const b=data.beats[drag.beat];if(b){b[drag.field]=nearest(p.x);b.origin='manually-corrected';data.wavesConfirmed=false}
        repaintOverview();
      }
      return true;
@@ -609,8 +616,8 @@ global.VetECGAuto={
        'Arrastra los puntos de las ondas horizontalmente para corregir sus límites y picos.'));
    };
    $('autoRedetect').onclick=()=>{
-     if(!data)return;data.beats=delineate(data,pxSec());
-     summary();repaintOverview();scheduleAutoSave();
+     if(!data?.signalConfirmed)return;
+     detectWaves();
      feedback(lang('Wave candidates recalculated; earlier manual annotations were replaced.',
        'Ondas recalculadas; las correcciones anteriores de las marcas se han reemplazado.'));
    };
@@ -649,7 +656,7 @@ global.VetECGAuto={
        beat[field]=clamp(Math.round(predicted),0,y.length-1);return true;
      };
      // Similar beats retain independent P/T absence decisions: no wave is invented.
-     let matched=0,corrected=0;
+     let matched=0,corrected=0;data.wavesConfirmed=false;
      for(const beat of data.beats){
        const wave=norm(vector(beat.qPeak));if(!wave)continue;
        const corr=refNorm.reduce((sum,v,i)=>sum+v*wave[i],0);
@@ -675,7 +682,7 @@ global.VetECGAuto={
        'Referencia coincidente en '+matched+' latido(s); '+corrected+' límites existentes ajustados. NO se han inventado ondas P/T ausentes. Revisa los resultados.'));
    };
    $('autoClear').onclick=()=>{
-     data=null;selecting=false;drag=null;
+     ++jobVersion;data=null;roi=null;scan=null;processing=false;selecting=false;drag=null;
      if(['autoTraceEdit','autoFidEdit'].includes(state.mode))state.mode='none';
      summary();repaintOverview();scheduleAutoSave();
      feedback(lang('Automatic overlay cleared; manual annotations preserved.',
@@ -683,9 +690,11 @@ global.VetECGAuto={
    };
    summary();
    return {get selecting(){return selecting},process:process,render:render,summary:summary,down:down,move:move,up:up,
-     reset(){data=null;selecting=false;drag=null;pickedColor=null;summary()},
+     reset(){++jobVersion;data=null;roi=null;processing=false;scan=null;selecting=false;drag=null;pickedColor=null;summary()},
      serialize(){return data?JSON.parse(JSON.stringify(data)):null},
-     restore(value){data=value&&Array.isArray(value.points)?value:null;summary()}};
+     restore(value){++jobVersion;processing=false;scan=null;selecting=false;
+       data=value&&Array.isArray(value.points)?value:null;
+       roi=data?.box?{...data.box}:null;summary()}};
  }
 };
 })(window);
